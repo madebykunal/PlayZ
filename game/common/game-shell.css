@@ -1,90 +1,225 @@
-/**
- * PlayZ Unified Game Shell Styles
- * Standardizes top bar, Back button, game title, game box, and fullscreen mode across all games.
- */
-
 :root {
   --playz-primary: #e8f046;
   --playz-primary-hover: #d9e12e;
+  --playz-primary-glow: rgba(232, 240, 70, 0.28);
   --playz-bg: #181a20;
+  --playz-surface: rgba(32, 34, 42, 0.94);
   --playz-box-bg: #121418;
-  --playz-top-bg: rgba(24, 26, 32, 0.95);
+  --playz-panel-bg: #1b1e26;
+  --playz-border: rgba(232, 240, 70, 0.28);
+  --playz-border-subtle: rgba(255, 255, 255, 0.12);
   --playz-text: #ffffff;
+  --playz-text-muted: #9aa3b2;
+  --playz-danger: #ff4d5a;
+  --playz-success: #2ecc71;
+  --playz-font-normal: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --playz-font-heading: 'Oswald', sans-serif;
+  --playz-font-body: 'Montserrat', sans-serif;
   --playz-font-retro: 'Press Start 2P', monospace, sans-serif;
 }
 
-/* Strictly enforce page shell on html and body across all games */
 html {
   margin: 0 !important;
   padding: 0 !important;
   width: 100% !important;
-  min-height: 100vh !important;
+  height: 100% !important;
   background-color: var(--playz-bg) !important;
   box-sizing: border-box !important;
+  overflow: hidden !important;
 }
 
 body {
   margin: 0 !important;
   padding: 0 !important;
   width: 100% !important;
-  min-height: 100vh !important;
-  height: auto !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
   background-color: var(--playz-bg) !important;
+  background-image: radial-gradient(circle at 50% 0%, rgba(232, 240, 70, 0.05) 0%, transparent 55%) !important;
   color: var(--playz-text) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  overflow: hidden !important;
   box-sizing: border-box !important;
   position: relative !important;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Top Navigation Bar */
+body[data-shell="fullscreen"] {
+  font-family: var(--playz-font-normal) !important;
+  letter-spacing: 0.04em;
+}
+
+body[data-shell="fullscreen"] .playz-stage {
+  width: 100vw !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+}
+
+body[data-shell="fullscreen"] .playz-game-box {
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+.playz-float-btn {
+  position: fixed;
+  top: 16px;
+  z-index: 10050;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 11px 22px 11px 17px;
+  border-radius: 14px;
+  font-family: var(--playz-font-normal) !important;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-decoration: none !important;
+  text-transform: none !important;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.16s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.playz-float-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.playz-float-back {
+  left: 16px;
+  padding: 11px 22px 11px 16px;
+  background-color: rgba(18, 20, 26, 0.88) !important;
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.26) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+.playz-float-back:hover {
+  background-color: var(--playz-primary) !important;
+  color: #101218 !important;
+  border-color: var(--playz-primary) !important;
+  box-shadow: 0 8px 26px var(--playz-primary-glow) !important;
+  transform: translateY(-1px);
+}
+
+.playz-float-back:active {
+  transform: translateY(1px);
+}
+
+.playz-float-pause {
+  right: 16px;
+  padding: 11px 22px 11px 18px;
+  background-color: rgba(18, 20, 26, 0.88) !important;
+  color: var(--playz-primary) !important;
+  border: 2px solid rgba(232, 240, 70, 0.55) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+.playz-float-pause:hover {
+  background-color: var(--playz-primary) !important;
+  color: #101218 !important;
+  border-color: var(--playz-primary) !important;
+  box-shadow: 0 8px 26px var(--playz-primary-glow) !important;
+  transform: translateY(-1px);
+}
+
+.playz-float-pause.is-paused {
+  background-color: var(--playz-primary) !important;
+  color: #101218 !important;
+  border-color: var(--playz-primary) !important;
+}
+
+.playz-float-pause:active {
+  transform: translateY(1px);
+}
+
+.playz-float-btn:focus-visible {
+  outline: 2px solid var(--playz-primary);
+  outline-offset: 3px;
+}
+
 .playz-top-bar {
   width: 100% !important;
   flex-shrink: 0 !important;
-  position: sticky !important;
-  top: 0 !important;
-  left: 0 !important;
+  position: relative !important;
   z-index: 10000 !important;
-  background-color: var(--playz-top-bg) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  border-bottom: 1px solid rgba(232, 240, 70, 0.15) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
+  padding: 0 16px !important;
   box-sizing: border-box !important;
+  text-transform: none !important;
+}
+
+.playz-top-bar-wrapper {
+  position: relative;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .playz-top-bar-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 10px 20px;
-  display: flex;
-  justify-content: space-between;
+  width: 100%;
+  height: 58px;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
+  background-color: var(--playz-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   box-sizing: border-box;
 }
 
-/* Back Button */
+.playz-nav-indicator {
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 46%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--playz-primary), transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
 .playz-back-btn {
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #fff !important;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--playz-text) !important;
   text-decoration: none !important;
   font-family: var(--playz-font-heading);
   font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.5px;
-  padding: 8px 16px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  transition: all 0.25s ease;
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--playz-border-subtle);
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
@@ -92,14 +227,21 @@ body {
 
 .playz-back-btn:hover {
   background-color: var(--playz-primary) !important;
-  color: #000 !important;
+  color: #0e1014 !important;
   border-color: var(--playz-primary) !important;
-  box-shadow: 0 0 15px rgba(232, 240, 70, 0.4);
-  transform: translateX(-3px);
+  box-shadow: 0 0 16px var(--playz-primary-glow);
+  transform: translateX(-2px);
+}
+
+.playz-back-btn:focus-visible,
+.playz-fullscreen-btn:focus-visible,
+.playz-exit-fullscreen-btn:focus-visible {
+  outline: 2px solid var(--playz-primary);
+  outline-offset: 2px;
 }
 
 .playz-back-btn svg {
-  transition: transform 0.25s ease;
+  transition: transform 0.22s ease;
   flex-shrink: 0;
 }
 
@@ -107,91 +249,130 @@ body {
   transform: translateX(-2px);
 }
 
-/* Game Title */
+.playz-title-group {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.playz-brand-tag {
+  font-family: var(--playz-font-heading) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px !important;
+  text-transform: none !important;
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 2px 8px;
+  border-radius: 6px;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+
+.playz-brand-tag span {
+  color: var(--playz-primary);
+}
+
 .playz-game-title {
-  font-family: var(--playz-font-heading);
-  font-size: clamp(16px, 3vw, 22px);
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: #fff !important;
-  text-align: center;
-  flex: 1;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
-  margin: 0;
+  font-family: var(--playz-font-heading) !important;
+  font-size: clamp(16px, 2.6vw, 21px) !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.6px !important;
+  text-transform: uppercase !important;
+  color: #ffffff !important;
+  text-align: center !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+  margin: 0 !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Fullscreen Button */
 .playz-fullscreen-btn {
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #fff !important;
-  border-radius: 50%;
-  width: 38px;
-  height: 38px;
-  padding: 0;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--playz-border-subtle) !important;
+  color: var(--playz-text) !important;
+  border-radius: 50% !important;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  box-shadow: none !important;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
   flex-shrink: 0;
 }
 
 .playz-fullscreen-btn:hover {
   background-color: var(--playz-primary) !important;
-  color: #000 !important;
+  color: #0e1014 !important;
   border-color: var(--playz-primary) !important;
-  box-shadow: 0 0 15px rgba(232, 240, 70, 0.4);
-  transform: scale(1.1);
+  box-shadow: 0 0 16px var(--playz-primary-glow) !important;
+  transform: scale(1.08);
 }
 
 .playz-fullscreen-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   fill: currentColor;
 }
 
-/* Main Stage / Wrapper */
 .playz-stage {
-  flex: 1 0 auto !important;
+  flex: 1 1 auto !important;
   width: 100% !important;
+  height: calc(100dvh - 58px) !important;
+  min-height: 0 !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: center !important;
   align-items: center !important;
-  padding: 20px 16px 30px !important;
+  padding: 14px 16px 18px !important;
   box-sizing: border-box !important;
-  min-height: calc(100vh - 65px) !important;
+  overflow: hidden !important;
 }
 
-/* The Arcade Game Box */
 .playz-game-box {
-  background-color: var(--playz-box-bg);
-  border: 2px solid rgba(232, 240, 70, 0.25);
-  border-radius: 16px;
+  width: min(94vw, 820px) !important;
+  height: min(calc(100dvh - 90px), 600px) !important;
+  max-width: 820px !important;
+  max-height: 600px !important;
+  min-height: 0 !important;
+  background: radial-gradient(circle at 50% 0%, #1d212b 0%, #121418 75%) !important;
+  border: 1.5px solid var(--playz-border) !important;
+  border-radius: 18px !important;
   box-shadow:
-    0 10px 40px rgba(0, 0, 0, 0.6),
-    0 0 25px rgba(232, 240, 70, 0.08);
-  position: relative;
-  box-sizing: border-box;
-  transition:
-    box-shadow 0.3s ease,
-    border-color 0.3s ease;
-  max-width: 100%;
+    0 18px 48px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(232, 240, 70, 0.08) !important;
+  position: relative !important;
+  box-sizing: border-box !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 18px !important;
+  margin: 0 auto !important;
 }
 
 .playz-game-box:hover {
-  border-color: rgba(232, 240, 70, 0.4);
+  border-color: rgba(232, 240, 70, 0.42) !important;
   box-shadow:
-    0 12px 45px rgba(0, 0, 0, 0.7),
-    0 0 30px rgba(232, 240, 70, 0.15);
+    0 20px 52px rgba(0, 0, 0, 0.72),
+    0 0 34px rgba(232, 240, 70, 0.14) !important;
 }
 
-/* Fullscreen Mode */
+.playz-game-box.playz-edge-to-edge {
+  padding: 0 !important;
+}
+
 .playz-game-box:fullscreen,
 .playz-game-box:-webkit-full-screen,
 .playz-game-box:-moz-full-screen,
@@ -201,38 +382,46 @@ body {
   top: 0 !important;
   left: 0 !important;
   width: 100vw !important;
-  height: 100vh !important;
+  height: 100dvh !important;
   max-width: 100vw !important;
-  max-height: 100vh !important;
+  max-height: 100dvh !important;
   margin: 0 !important;
   border-radius: 0 !important;
   border: none !important;
-  background-color: #000 !important;
+  background: #0c0e12 !important;
   z-index: 999999 !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: center !important;
   align-items: center !important;
-  padding: 10px !important;
+  padding: 14px !important;
   box-sizing: border-box !important;
 }
 
-/* Exit Fullscreen Floating Button */
+.playz-game-box.playz-edge-to-edge:fullscreen,
+.playz-game-box.playz-edge-to-edge:-webkit-full-screen,
+.playz-game-box.playz-edge-to-edge.is-fullscreen {
+  padding: 0 !important;
+}
+
 .playz-exit-fullscreen-btn {
   display: none;
   position: absolute;
-  top: 15px;
-  right: 15px;
+  top: 14px;
+  right: 14px;
   z-index: 1000000;
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #fff;
-  border-radius: 50%;
+  background: rgba(18, 20, 24, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  color: #fff !important;
+  border-radius: 50% !important;
   width: 40px;
   height: 40px;
+  padding: 0 !important;
+  box-shadow: none !important;
   cursor: pointer;
   align-items: center;
   justify-content: center;
+  backdrop-filter: blur(8px);
   transition: all 0.2s ease;
 }
 
@@ -243,37 +432,71 @@ body {
 }
 
 .playz-exit-fullscreen-btn:hover {
-  background: var(--playz-primary);
-  color: #000;
-  transform: scale(1.1);
+  background: var(--playz-primary) !important;
+  color: #0e1014 !important;
+  border-color: var(--playz-primary) !important;
+  box-shadow: 0 0 16px var(--playz-primary-glow) !important;
+  transform: scale(1.08);
 }
 
 .playz-exit-fullscreen-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   fill: currentColor;
 }
 
-/* Hide legacy back-to-games buttons */
 .back-button,
 div.back-button {
   display: none !important;
 }
 
-/* Mobile Responsiveness */
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  .playz-float-btn {
+    top: 12px;
+    min-height: 44px;
+    font-size: 15px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+
+  .playz-float-back {
+    left: 12px;
+    padding: 10px 18px 10px 13px;
+  }
+
+  .playz-float-pause {
+    right: 12px;
+    padding: 10px 18px 10px 15px;
+  }
+
+  .playz-top-bar {
+    padding: 0 8px !important;
+  }
+
   .playz-top-bar-inner {
-    padding: 8px 12px;
-    gap: 10px;
+    height: 50px;
+    padding: 0 12px;
+    border-radius: 0 0 12px 12px;
+    gap: 8px;
+  }
+
+  .playz-nav-indicator {
+    width: 68%;
+  }
+
+  .playz-brand-tag {
+    display: none;
   }
 
   .playz-back-btn {
-    padding: 6px 12px;
-    font-size: 13px;
+    padding: 6px 11px;
+    font-size: 12px;
+    gap: 5px;
   }
 
   .playz-game-title {
-    font-size: 15px;
+    font-size: 15px !important;
+    letter-spacing: 1px !important;
   }
 
   .playz-fullscreen-btn {
@@ -282,10 +505,22 @@ div.back-button {
   }
 
   .playz-stage {
-    padding: 10px 8px 20px !important;
+    height: calc(100dvh - 50px) !important;
+    padding: 8px !important;
   }
 
   .playz-game-box {
-    border-radius: 12px;
+    width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 66px) !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    border-radius: 14px !important;
+    padding: 10px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .playz-back-text-extra {
+    display: none;
   }
 }

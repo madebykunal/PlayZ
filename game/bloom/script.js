@@ -1,227 +1,301 @@
- const gameGrid = document.getElementById('game-grid');
-        const levelValue = document.getElementById('level-value');
-        const scoreValue = document.getElementById('score-value');
-        const clicksValue = document.getElementById('clicks-value');
-        const startScreen = document.getElementById('start-screen'); // Get start screen element
-        const startButton = document.getElementById('start-button'); // Get start button element
-        const gameOverScreen = document.getElementById('game-over-screen');
-        const finalScoreValue = document.getElementById('final-score-value');
-        const nextLevelButton = document.getElementById('next-level-button');
-        const restartButton = document.getElementById('restart-button');
-        const gameOverTitle = document.getElementById('game-over-title');
+const gameGrid = document.getElementById('game-grid');
+const levelValue = document.getElementById('level-value');
+const scoreValue = document.getElementById('score-value');
+const clicksValue = document.getElementById('clicks-value');
+const bestValue = document.getElementById('best-value');
+const startScreen = document.getElementById('start-screen');
+const startButton = document.getElementById('start-button');
+const pauseScreen = document.getElementById('pause-screen');
+const resumeButton = document.getElementById('resume-button');
+const pauseRestartButton = document.getElementById('pause-restart-button');
+const gameOverScreen = document.getElementById('game-over-screen');
+const finalScoreValue = document.getElementById('final-score-value');
+const finalBestValue = document.getElementById('final-best-value');
+const nextLevelButton = document.getElementById('next-level-button');
+const restartButton = document.getElementById('restart-button');
+const gameOverTitle = document.getElementById('game-over-title');
 
-        // Game variables
-        let currentLevel = 1;
-        let score = 0;
-        let GRID_SIZE = 8; // Initial grid size (e.g., 8x8)
-        let clicksLeft = 0; // Clicks remaining for the level
-        const BLOOM_STAGES = 3; // Number of bloom stages/colors
-        let bloomDurationPerStage = 150; // ms for each bloom stage transition (will decrease)
+const BLOOM_STAGES = 3;
+const STORAGE_KEY = 'playzBloomBest';
 
-        let pixels = []; // Array to hold pixel elements
-        let activeBlooms = 0; // Counter for pixels currently blooming
+let currentLevel = 1;
+let score = 0;
+let bestScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+let gridCols = 8;
+let gridRows = 8;
+let clicksLeft = 0;
+let bloomDurationPerStage = 140;
 
-        // --- Game Initialization and Setup ---
+let pixels = [];
+let activeBlooms = [];
+let isGameRunning = false;
+let isPaused = false;
+let rafId = null;
+let lastTimestamp = 0;
 
-        // Creates the grid of pixels dynamically
-        function createGrid() {
-            gameGrid.innerHTML = '';
-            gameGrid.style.gridTemplateColumns = `repeat(${GRID_SIZE}, 1fr)`;
-            gameGrid.style.gridTemplateRows = `repeat(${GRID_SIZE}, 1fr)`;
+bestValue.textContent = bestScore;
 
-            pixels = []; // Reset pixels array
-            for (let i = 0; i < GRID_SIZE * GRID_SIZE; i++) {
-                const pixel = document.createElement('div');
-                pixel.classList.add('pixel');
-                pixel.dataset.index = i; // Store index (0 to GRID_SIZE*GRID_SIZE - 1)
-                pixel.dataset.row = Math.floor(i / GRID_SIZE);
-                pixel.dataset.col = i % GRID_SIZE;
-                pixel.dataset.state = 'idle'; // Initial state
-                pixel.addEventListener('click', handlePixelClick);
-                gameGrid.appendChild(pixel);
-                pixels.push(pixel);
-            }
-        }
+function computeGridDimensions(level) {
+  const width = gameGrid.clientWidth || window.innerWidth;
+  const height = gameGrid.clientHeight || window.innerHeight;
+  const base = Math.min(10, 6 + Math.floor((level - 1) / 2));
 
-        // Starts a new level or restarts from level 1
-        function startGame(level = 1) {
-            currentLevel = level;
-            levelValue.textContent = currentLevel;
+  if (width >= height) {
+    gridRows = base;
+    gridCols = Math.min(18, Math.max(base, Math.round(base * (width / Math.max(1, height)))));
+  } else {
+    gridCols = base;
+    gridRows = Math.min(18, Math.max(base, Math.round(base * (height / Math.max(1, width)))));
+  }
+}
 
-            // Reset score only if starting from level 1
-            if (level === 1) {
-                score = 0;
-            }
-            scoreValue.textContent = score;
+function createGrid() {
+  gameGrid.innerHTML = '';
+  gameGrid.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
+  gameGrid.style.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
 
-            // Determine grid size, clicks, and bloom speed based on level
-            GRID_SIZE = 8 + Math.floor((currentLevel - 1) / 2); // Increase grid size every 2 levels
-            if (GRID_SIZE > 12) GRID_SIZE = 12; // Cap max grid size
+  pixels = [];
+  const total = gridCols * gridRows;
+  for (let i = 0; i < total; i++) {
+    const pixel = document.createElement('div');
+    pixel.className = 'pixel';
+    pixel.dataset.index = i;
+    pixel.dataset.row = Math.floor(i / gridCols);
+    pixel.dataset.col = i % gridCols;
+    pixel.dataset.state = 'idle';
+    pixel.addEventListener('pointerdown', handlePixelClick);
+    gameGrid.appendChild(pixel);
+    pixels.push(pixel);
+  }
+}
 
-            // Calculate clicks allowed: Start low (3-4) and increase gradually
-            clicksLeft = Math.max(3, Math.ceil(GRID_SIZE * GRID_SIZE * 0.03 + (currentLevel - 1) * 0.3));
-            clicksValue.textContent = clicksLeft; // Update clicks display
+function stopLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+}
 
-            // Calculate bloom duration: Decrease as level increases (faster blooming)
-            // Start at 150ms, decrease by 10ms per level, minimum 50ms
-            bloomDurationPerStage = Math.max(50, 150 - (currentLevel - 1) * 10);
+function ensureLoop() {
+  if (!rafId && isGameRunning && !isPaused && activeBlooms.length > 0) {
+    lastTimestamp = performance.now();
+    rafId = requestAnimationFrame(bloomLoop);
+  }
+}
 
+function startGame(level = 1) {
+  stopLoop();
+  activeBlooms = [];
+  currentLevel = level;
+  isPaused = false;
+  isGameRunning = true;
+  levelValue.textContent = currentLevel;
 
-            createGrid(); // Create the grid for the new level
-            startScreen.classList.add('hidden'); // Hide start screen
-            gameOverScreen.classList.add('hidden'); // Hide game over screen
-            gameOverTitle.textContent = 'Level Complete!'; // Reset title
-            nextLevelButton.classList.remove('hidden'); // Show next level button
-            restartButton.classList.add('hidden'); // Hide restart button
-        }
+  if (level === 1) {
+    score = 0;
+  }
+  scoreValue.textContent = score;
 
-        // Ends the game (either level complete or game over)
-        function endGame(isGameOver = false) {
-            gameOverScreen.classList.remove('hidden');
-            finalScoreValue.textContent = score;
+  computeGridDimensions(currentLevel);
+  const totalCells = gridCols * gridRows;
+  clicksLeft = Math.max(3, Math.ceil(totalCells * 0.04 + (currentLevel - 1) * 0.25));
+  clicksValue.textContent = clicksLeft;
 
-            if (isGameOver) {
-                gameOverTitle.textContent = 'Game Over!';
-                nextLevelButton.classList.add('hidden'); // Hide next level button
-                restartButton.classList.remove('hidden'); // Show restart button
-            } else {
-                gameOverTitle.textContent = 'Level Complete!';
-                nextLevelButton.classList.remove('hidden'); // Show next level button
-                restartButton.classList.add('hidden'); // Hide restart button
-            }
-        }
+  bloomDurationPerStage = Math.max(55, 135 - (currentLevel - 1) * 8);
 
-        // --- Game Logic ---
+  createGrid();
+  startScreen.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  gameOverScreen.classList.add('hidden');
 
-        // Handles a click on a pixel
-        function handlePixelClick(event) {
-            const pixel = event.target;
-            const state = pixel.dataset.state;
+  if (window.PlayZShell) {
+    window.PlayZShell.setPaused(false);
+    window.PlayZShell.setPauseVisible(true);
+  }
+}
 
-            // Only interact with idle pixels AND if clicks are available
-            if (state === 'idle' && clicksLeft > 0) {
-                startBloom(pixel, 1); // Start the bloom sequence from stage 1
-                updateScore(10); // Award points for starting a bloom (can adjust)
+function endGame(isGameOver = false) {
+  stopLoop();
+  isGameRunning = false;
+  isPaused = false;
 
-                clicksLeft--; // Decrement clicks
-                clicksValue.textContent = clicksLeft; // Update clicks display
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem(STORAGE_KEY, String(bestScore));
+    bestValue.textContent = bestScore;
+  }
 
-                // The checkWinCondition is called after a bloom finishes,
-                // which is where we check for the win/loss state based on clicks and cleared pixels.
-            } else if (state === 'idle' && clicksLeft <= 0) {
-                 // Optional: Provide feedback that no clicks are left
-                 // console.log("No clicks left!");
-            }
-            // Clicks on blooming or cleared pixels are ignored by this logic
-        }
+  finalScoreValue.textContent = score;
+  finalBestValue.textContent = bestScore;
+  gameOverScreen.classList.remove('hidden');
 
-        // Starts the bloom sequence for a pixel
-        function startBloom(pixel, stage) {
-            // Added check for state again inside setTimeout callback to prevent issues
-            // if a pixel was somehow clicked/changed state during the delay
-            if (!pixel || (pixel.dataset.state !== 'idle' && !pixel.dataset.state.startsWith('blooming-'))) {
-                return; // Only bloom idle pixels or continue blooming sequence
-            }
+  if (isGameOver) {
+    gameOverTitle.textContent = 'GAME OVER!';
+    nextLevelButton.classList.add('hidden');
+    restartButton.classList.remove('hidden');
+  } else {
+    gameOverTitle.textContent = 'LEVEL COMPLETE!';
+    nextLevelButton.classList.remove('hidden');
+    restartButton.classList.add('hidden');
+  }
 
-             // If it's the first stage, change state from 'idle'
-            if (stage === 1 && pixel.dataset.state === 'idle') {
-                pixel.dataset.state = `blooming-${stage}`;
-                pixel.classList.remove('idle', 'cleared'); // Clean up previous states
-                pixel.classList.add(`blooming-${stage}`);
-                activeBlooms++; // Increment active blooms counter ONLY when starting a new bloom
-            } else if (pixel.dataset.state.startsWith('blooming-')) {
-                 // If already blooming, update to the next stage
-                 pixel.dataset.state = `blooming-${stage}`;
-                 pixel.classList.remove('blooming-1', 'blooming-2', 'blooming-3');
-                 pixel.classList.add(`blooming-${stage}`);
-            } else {
-                 return; // Should not happen with the checks above, but good practice
-            }
+  if (window.PlayZShell) {
+    window.PlayZShell.setPaused(false);
+    window.PlayZShell.setPauseVisible(false);
+  }
+}
 
+function togglePause(forcePause) {
+  if (!isGameRunning) return;
+  const nextPaused = typeof forcePause === 'boolean' ? forcePause : !isPaused;
+  if (nextPaused === isPaused) return;
 
-            // Schedule the next stage of blooming or clearing using the current bloomDurationPerStage
-            setTimeout(() => {
-                if (stage < BLOOM_STAGES) {
-                    startBloom(pixel, stage + 1); // Move to the next bloom stage
-                } else {
-                    // Pixel has finished blooming
-                    pixel.dataset.state = 'cleared';
-                    pixel.classList.remove('blooming-1', 'blooming-2', 'blooming-3');
-                    pixel.classList.add('cleared');
-                    activeBlooms--; // Decrement active blooms counter
+  isPaused = nextPaused;
+  pauseScreen.classList.toggle('hidden', !isPaused);
 
-                    // Trigger neighbors to bloom
-                    triggerNeighbors(pixel);
+  if (window.PlayZShell) {
+    window.PlayZShell.setPaused(isPaused);
+  }
 
-                    // Check for win condition after a short delay to allow chain reactions to propagate
-                    setTimeout(checkWinCondition, 100);
-                }
-            }, bloomDurationPerStage); // Use the dynamic bloom duration here
-        }
+  if (isPaused) {
+    stopLoop();
+  } else {
+    ensureLoop();
+  }
+}
 
-        // Triggers the neighbors of a bloomed pixel
-        function triggerNeighbors(pixel) {
-            const row = parseInt(pixel.dataset.row);
-            const col = parseInt(pixel.dataset.col);
+function handlePixelClick(event) {
+  event.preventDefault();
+  if (!isGameRunning || isPaused) return;
+  const pixel = event.currentTarget;
 
-            const neighbors = [
-                { r: row - 1, c: col }, // Up
-                { r: row + 1, c: col }, // Down
-                { r: row, c: col - 1 }, // Left
-                { r: row, c: col + 1 }  // Right
-            ];
+  if (pixel.dataset.state === 'idle' && clicksLeft > 0) {
+    startBloom(pixel);
+    updateScore(10);
+    clicksLeft--;
+    clicksValue.textContent = clicksLeft;
+    ensureLoop();
+  }
+}
 
-            neighbors.forEach(neighborPos => {
-                // Check if neighbor is within grid bounds
-                if (neighborPos.r >= 0 && neighborPos.r < GRID_SIZE && neighborPos.c >= 0 && neighborPos.c < GRID_SIZE) {
-                    const neighborIndex = neighborPos.r * GRID_SIZE + neighborPos.c;
-                    const neighborPixel = pixels[neighborIndex];
+function startBloom(pixel) {
+  if (!pixel || pixel.dataset.state !== 'idle') return;
+  pixel.dataset.state = 'blooming-1';
+  pixel.classList.remove('cleared');
+  pixel.classList.add('blooming-1');
+  activeBlooms.push({ pixel, stage: 1, elapsed: 0 });
+}
 
-                    // If the neighbor is idle, start its bloom sequence from stage 1
-                    if (neighborPixel && neighborPixel.dataset.state === 'idle') {
-                        startBloom(neighborPixel, 1);
-                        updateScore(5); // Award fewer points for triggered blooms
-                    }
-                }
-            });
-        }
+function triggerNeighbors(pixel) {
+  const row = parseInt(pixel.dataset.row, 10);
+  const col = parseInt(pixel.dataset.col, 10);
 
-        // Updates the score display
-        function updateScore(points) {
-            score += points;
-            scoreValue.textContent = score;
-        }
+  const neighbors = [
+    { r: row - 1, c: col },
+    { r: row + 1, c: col },
+    { r: row, c: col - 1 },
+    { r: row, c: col + 1 }
+  ];
 
-        // Checks if all pixels have been cleared and if clicks are exactly 0 for a win
-        function checkWinCondition() {
-            // Wait until all active bloom animations have finished
-            if (activeBlooms > 0) {
-                setTimeout(checkWinCondition, 50); // Check again shortly
-                return;
-            }
+  neighbors.forEach((pos) => {
+    if (pos.r >= 0 && pos.r < gridRows && pos.c >= 0 && pos.c < gridCols) {
+      const neighborPixel = pixels[pos.r * gridCols + pos.c];
+      if (neighborPixel && neighborPixel.dataset.state === 'idle') {
+        startBloom(neighborPixel);
+        updateScore(5);
+      }
+    }
+  });
+}
 
-            const allCleared = pixels.every(pixel => pixel.dataset.state === 'cleared');
+function updateScore(points) {
+  score += points;
+  scoreValue.textContent = score;
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem(STORAGE_KEY, String(bestScore));
+    bestValue.textContent = bestScore;
+  }
+}
 
-            if (allCleared) {
-                // All pixels are cleared. Now check if clicks are exactly 0.
-                if (clicksLeft === 0) {
-                    endGame(false); // Level complete! (Cleared AND used all clicks)
-                } else {
-                    // All pixels cleared, but clicks are left over. Game Over!
-                    endGame(true); // Game Over! (Cleared but didn't use all clicks)
-                }
-            } else if (clicksLeft <= 0) {
-                // Not all cleared AND no clicks left, it's game over
-                endGame(true); // Game Over! (Ran out of clicks before clearing)
-            }
-            // If not all cleared but clicks are left, game continues
-        }
+function checkWinCondition() {
+  if (!isGameRunning || activeBlooms.length > 0) return;
 
-        // --- Event Listeners ---
-        startButton.addEventListener('click', () => startGame(1)); // Start from level 1
-        nextLevelButton.addEventListener('click', () => startGame(currentLevel + 1)); // Go to next level
-        restartButton.addEventListener('click', () => startGame(1)); // Restart from level 1
+  const allCleared = pixels.every((pixel) => pixel.dataset.state === 'cleared');
+  if (allCleared) {
+    endGame(false);
+  } else if (clicksLeft <= 0) {
+    endGame(true);
+  }
+}
 
-        // Initial state: Show the start screen when the page loads
-        // createGrid(); // No need to create grid until game starts
-        // startLevel(1); // No need to start level until game starts
+function bloomLoop(timestamp) {
+  if (!isGameRunning || isPaused) {
+    rafId = null;
+    return;
+  }
+
+  const dt = Math.min(timestamp - lastTimestamp, 60);
+  lastTimestamp = timestamp;
+
+  const currentCount = activeBlooms.length;
+  for (let i = currentCount - 1; i >= 0; i--) {
+    const entry = activeBlooms[i];
+    entry.elapsed += dt;
+
+    while (entry.elapsed >= bloomDurationPerStage) {
+      entry.elapsed -= bloomDurationPerStage;
+      entry.stage++;
+
+      if (entry.stage <= BLOOM_STAGES) {
+        entry.pixel.dataset.state = `blooming-${entry.stage}`;
+        entry.pixel.classList.remove('blooming-1', 'blooming-2', 'blooming-3');
+        entry.pixel.classList.add(`blooming-${entry.stage}`);
+      } else {
+        entry.pixel.dataset.state = 'cleared';
+        entry.pixel.classList.remove('blooming-1', 'blooming-2', 'blooming-3');
+        entry.pixel.classList.add('cleared');
+        activeBlooms.splice(i, 1);
+        triggerNeighbors(entry.pixel);
+        break;
+      }
+    }
+  }
+
+  if (activeBlooms.length > 0) {
+    rafId = requestAnimationFrame(bloomLoop);
+  } else {
+    rafId = null;
+    checkWinCondition();
+  }
+}
+
+startButton.addEventListener('click', () => startGame(1));
+resumeButton.addEventListener('click', () => togglePause(false));
+pauseRestartButton.addEventListener('click', () => startGame(1));
+nextLevelButton.addEventListener('click', () => startGame(currentLevel + 1));
+restartButton.addEventListener('click', () => startGame(1));
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+    if (isGameRunning) {
+      e.preventDefault();
+      togglePause();
+    }
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && isGameRunning && !isPaused) {
+    togglePause(true);
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  computeGridDimensions(1);
+  createGrid();
+  if (window.PlayZShell) {
+    window.PlayZShell.setPauseHandler(() => togglePause());
+    window.PlayZShell.setPauseVisible(false);
+  }
+});

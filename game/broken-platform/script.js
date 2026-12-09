@@ -1,515 +1,485 @@
-// Game elements
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const startScreen = document.getElementById('start-screen');
+const pauseScreen = document.getElementById('pause-screen');
 const gameOverScreen = document.getElementById('game-over-screen');
-const winnerInfo = document.getElementById('winner-info');
-const gameOverMainMenuButton = document.getElementById('game-over-main-menu-button');
-const inGameMenuButton = document.getElementById('in-game-menu-button');
+const hudBar = document.getElementById('hud-bar');
+const modeLabel = document.getElementById('mode-label');
 const gameInfo = document.getElementById('game-info');
+const p1WinsEl = document.getElementById('p1-wins');
+const p2WinsEl = document.getElementById('p2-wins');
+const p2LabelEl = document.getElementById('p2-label');
+const winnerInfo = document.getElementById('winner-info');
+const singlePlayerBtn = document.getElementById('single-player-btn');
+const twoPlayerBtn = document.getElementById('two-player-btn');
+const resumeButton = document.getElementById('resume-button');
+const pauseRestartButton = document.getElementById('pause-restart-button');
+const pauseMenuButton = document.getElementById('pause-menu-button');
+const playAgainButton = document.getElementById('play-again-button');
+const gameOverMainMenuButton = document.getElementById('game-over-main-menu-button');
 const mobileControlsContainer = document.getElementById('mobile-controls-container');
 const player1MobileControls = document.getElementById('player1-mobile-controls');
 const player2MobileControls = document.getElementById('player2-mobile-controls');
 const controlButtons = mobileControlsContainer.querySelectorAll('.control-button');
 
-const singlePlayerBtn = document.getElementById('single-player-btn');
-const twoPlayerBtn = document.getElementById('two-player-btn');
-
-// Game state variables
-let gameMode = null; // 'single' or 'two'
+let gameMode = null;
+let inSession = false;
 let gameRunning = false;
+let isPaused = false;
+let rafId = null;
+let lastFrameTime = 0;
+let gameTime = 0;
+let gameOverTimeout = null;
+let pendingWinner = null;
+let scores = { p1: 0, p2: 0 };
 
-// Game settings
-const GRID_SIZE = 8; // 8x8 grid
-const BLOCK_SIZE = 60; // Size of each block in pixels
-const BLOCK_GAP = 5; // Gap between blocks
-const BREAK_TIME = 2000; // Time in ms before a block breaks after being left
-const WARNING_TIME = 1000; // Time in ms for warning color shift before breaking
+const GRID_SIZE = 8;
+const BLOCK_SIZE = 100;
+const BLOCK_GAP = 10;
+const BREAK_TIME = 2000;
 
-// Colors (monochrome palette)
 const COLORS = {
-    BLOCK_SOLID: '#aaaaaa', // Light grey for solid blocks
-    BLOCK_WARNING: '#777777', // Darker grey for warning
-    BLOCK_BROKEN: '#444444', // Even darker grey for broken
-    PLAYER1: '#00ffff', // Cyan for Player 1
-    PLAYER2: '#ffff00', // Yellow for Player 2
-    BACKGROUND: '#222222' // Canvas background
+  BLOCK_SOLID: '#2d3548',
+  BLOCK_SOLID_BORDER: 'rgba(255, 255, 255, 0.1)',
+  BLOCK_WARNING: '#373041',
+  BLOCK_BROKEN: '#0f131c',
+  PLAYER1: '#38bdf8',
+  PLAYER2: '#e8f046',
+  BACKGROUND: '#0b0e14'
 };
 
 let grid = [];
 let players = [];
-let playerSize = BLOCK_SIZE * 0.6; // Player size relative to block
+const playerSize = BLOCK_SIZE * 0.6;
 
-// Sound Effects - Declare variables here, initialize in initGame
-let moveSynth;
-let breakSynth;
+let moveSynth = null;
+let breakSynth = null;
+let audioInitialized = false;
 
-// Player object structure
+function ensureAudio() {
+  if (audioInitialized || typeof Tone === 'undefined') return;
+  try {
+    if (Tone.context.state !== 'running') {
+      Tone.context.resume();
+    }
+    moveSynth = new Tone.Synth().toDestination();
+    breakSynth = new Tone.NoiseSynth().toDestination();
+    audioInitialized = true;
+  } catch (e) {}
+}
+
 class Player {
-    constructor(id, x, y, color, controls, colorName) {
-        this.id = id;
-        this.gridX = x;
-        this.gridY = y;
-        this.color = color;
-        this.controls = controls; // Object with key codes or null for AI
-        this.isAlive = true;
-        this.moveTimer = 0; // Timer to prevent rapid movement
-        this.moveDelay = 150; // Delay between moves in ms
-        this.colorName = colorName; // Store color name for display
-    }
+  constructor(id, x, y, color, controls, label) {
+    this.id = id;
+    this.gridX = x;
+    this.gridY = y;
+    this.color = color;
+    this.controls = controls;
+    this.isAlive = true;
+    this.moveTimer = -200;
+    this.moveDelay = 140;
+    this.label = label;
+  }
 
-    draw() {
-        if (!this.isAlive) return;
-        const centerX = this.gridX * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_SIZE / 2 + BLOCK_GAP;
-        const centerY = this.gridY * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_SIZE / 2 + BLOCK_GAP;
+  draw() {
+    if (!this.isAlive) return;
+    const centerX = this.gridX * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_SIZE / 2 + BLOCK_GAP;
+    const centerY = this.gridY * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_SIZE / 2 + BLOCK_GAP;
 
-        ctx.fillStyle = this.color;
-        ctx.fillRect(
-            centerX - playerSize / 2,
-            centerY - playerSize / 2,
-            playerSize,
-            playerSize
-        );
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.roundRect(centerX - playerSize / 2, centerY - playerSize / 2, playerSize, playerSize, 12);
+    ctx.fill();
 
-        // Simple pixelated effect for players
-        ctx.fillStyle = '#000'; // Black eyes/details
-        if (this.isAlive) {
-            // Example pixel eyes
-            ctx.fillRect(centerX - playerSize / 4, centerY - playerSize / 8, playerSize / 8, playerSize / 8);
-            ctx.fillRect(centerX + playerSize / 8, centerY - playerSize / 8, playerSize / 8, playerSize / 8);
+    ctx.fillStyle = '#0e1118';
+    ctx.fillRect(centerX - playerSize / 4, centerY - playerSize / 8, playerSize / 8, playerSize / 8);
+    ctx.fillRect(centerX + playerSize / 8, centerY - playerSize / 8, playerSize / 8, playerSize / 8);
+  }
+
+  move(dx, dy) {
+    if (!this.isAlive || isPaused || !gameRunning || gameTime - this.moveTimer < this.moveDelay) return;
+
+    const newGridX = this.gridX + dx;
+    const newGridY = this.gridY + dy;
+
+    if (newGridX >= 0 && newGridX < GRID_SIZE && newGridY >= 0 && newGridY < GRID_SIZE) {
+      const oldGridX = this.gridX;
+      const oldGridY = this.gridY;
+
+      this.gridX = newGridX;
+      this.gridY = newGridY;
+      this.moveTimer = gameTime;
+
+      if (moveSynth) {
+        try {
+          moveSynth.triggerAttackRelease('C4', '16n');
+        } catch (e) {}
+      }
+
+      const prevBlockIndex = oldGridY * GRID_SIZE + oldGridX;
+      if (prevBlockIndex >= 0 && prevBlockIndex < grid.length) {
+        const prevBlock = grid[prevBlockIndex];
+        if (prevBlock.state !== 'broken') {
+          const otherPlayerPresent = players.some(
+            (p) => p.isAlive && p !== this && p.gridX === oldGridX && p.gridY === oldGridY
+          );
+          if (!otherPlayerPresent && prevBlock.state === 'solid') {
+            prevBlock.state = 'warning';
+            prevBlock.breakTime = gameTime + BREAK_TIME;
+          }
         }
-    }
+      }
 
-    move(dx, dy) {
-        if (!this.isAlive || Date.now() - this.moveTimer < this.moveDelay) return;
-
-        const newGridX = this.gridX + dx;
-        const newGridY = this.gridY + dy;
-
-        // Check bounds
-        if (newGridX >= 0 && newGridX < GRID_SIZE && newGridY >= 0 && newGridY < GRID_SIZE) {
-            const oldGridX = this.gridX;
-            const oldGridY = this.gridY;
-
-            this.gridX = newGridX;
-            this.gridY = newGridY;
-            this.moveTimer = Date.now();
-
-            // Play move sound if synths are initialized
-            if (moveSynth) {
-                moveSynth.triggerAttackRelease('C4', '8n');
-            }
-
-            // --- Block Breaking Logic Fix ---
-
-            // Handle the block the player just left
-            const prevBlockIndex = oldGridY * GRID_SIZE + oldGridX;
-            if (prevBlockIndex >= 0 && prevBlockIndex < grid.length) { // Check if index is valid
-                const prevBlock = grid[prevBlockIndex];
-                if (prevBlock.state !== 'broken') { // Only start timer if not already broken
-                    // Check if any other player is still on the block being left
-                    const otherPlayerPresent = players.some(p =>
-                        p.isAlive && p !== this && p.gridX === oldGridX && p.gridY === oldGridY
-                    );
-
-                    if (!otherPlayerPresent) {
-                        // If no other player is on the block being left, start its break timer
-                        if (prevBlock.state === 'solid') { // Only transition from solid
-                            prevBlock.state = 'warning';
-                            prevBlock.breakTime = Date.now() + BREAK_TIME;
-                            prevBlock.warningTime = Date.now() + WARNING_TIME;
-                        }
-                    }
-                }
-            }
-
-            // Handle the block the player landed on
-            const currentBlockIndex = this.gridY * GRID_SIZE + this.gridX;
-            if (currentBlockIndex >= 0 && currentBlockIndex < grid.length) { // Check if index is valid
-                const currentBlock = grid[currentBlockIndex];
-                if (currentBlock.state === 'solid') {
-                    // If the block is solid, start its break timer immediately upon landing
-                    currentBlock.state = 'warning';
-                    currentBlock.breakTime = Date.now() + BREAK_TIME;
-                    currentBlock.warningTime = Date.now() + WARNING_TIME;
-                }
-                // If the block is already in 'warning' state, its timer is already running, no need to reset.
-            }
-
-            // --- End Block Breaking Logic Fix ---
+      const currentBlockIndex = this.gridY * GRID_SIZE + this.gridX;
+      if (currentBlockIndex >= 0 && currentBlockIndex < grid.length) {
+        const currentBlock = grid[currentBlockIndex];
+        if (currentBlock.state === 'solid') {
+          currentBlock.state = 'warning';
+          currentBlock.breakTime = gameTime + BREAK_TIME;
         }
+      }
     }
+  }
 }
 
-// Block object structure
 class Block {
-    constructor(x, y) {
-        this.gridX = x;
-        this.gridY = y;
-        this.state = 'solid'; // 'solid', 'warning', 'broken'
-        this.breakTime = null; // Timestamp when the block should break
-        this.warningTime = null; // Timestamp when the block should show warning color
-        this.animationTimer = 0; // For simple animation effects
-        this.animationDuration = 100; // Duration of animation
+  constructor(x, y) {
+    this.gridX = x;
+    this.gridY = y;
+    this.state = 'solid';
+    this.breakTime = null;
+  }
+
+  draw() {
+    let color = COLORS.BLOCK_SOLID;
+    if (this.state === 'warning') color = COLORS.BLOCK_WARNING;
+    else if (this.state === 'broken') color = COLORS.BLOCK_BROKEN;
+
+    const px = this.gridX * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_GAP;
+    const py = this.gridY * (BLOCK_GAP + BLOCK_SIZE) + BLOCK_GAP;
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(px, py, BLOCK_SIZE, BLOCK_SIZE, 10);
+    ctx.fill();
+
+    if (this.state === 'solid') {
+      ctx.strokeStyle = COLORS.BLOCK_SOLID_BORDER;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (this.state === 'warning') {
+      const elapsed = gameTime - (this.breakTime - BREAK_TIME);
+      const progress = Math.min(1, Math.max(0, elapsed / BREAK_TIME));
+      const alpha = 0.25 + 0.55 * Math.sin(progress * Math.PI);
+      ctx.fillStyle = `rgba(255, 77, 90, ${alpha})`;
+      ctx.beginPath();
+      ctx.roundRect(px, py, BLOCK_SIZE, BLOCK_SIZE, 10);
+      ctx.fill();
     }
+  }
 
-    draw() {
-        let color = COLORS.BLOCK_SOLID;
-        if (this.state === 'warning') {
-            color = COLORS.BLOCK_WARNING;
-        } else if (this.state === 'broken') {
-            color = COLORS.BLOCK_BROKEN;
-        }
-
-        ctx.fillStyle = color;
-        ctx.fillRect(
-            this.gridX * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_GAP,
-            this.gridY * (BLOCK_GAP + BLOCK_SIZE) + BLOCK_GAP,
-            BLOCK_SIZE,
-            BLOCK_SIZE
-        );
-
-        // Simple animation: quick fade/pulse effect when warning
-        if (this.state === 'warning') {
-            const elapsed = Date.now() - (this.breakTime - BREAK_TIME);
-            const progress = elapsed / BREAK_TIME;
-            const alpha = 1 - Math.sin(progress * Math.PI); // Simple pulsing effect
-
-            ctx.fillStyle = `rgba(0, 255, 0, ${alpha})`; // Green pulse
-            ctx.fillRect(
-                this.gridX * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_GAP,
-                this.gridY * (BLOCK_GAP + BLOCK_SIZE) + BLOCK_GAP,
-                BLOCK_SIZE,
-                BLOCK_SIZE
-            );
-        }
+  update() {
+    if (this.state === 'broken') return;
+    if (this.state === 'warning' && this.breakTime !== null && gameTime >= this.breakTime) {
+      this.state = 'broken';
+      this.breakTime = null;
+      if (breakSynth) {
+        try {
+          breakSynth.triggerAttackRelease('16n');
+        } catch (e) {}
+      }
     }
-
-    update() {
-        if (this.state === 'broken') return;
-
-        const now = Date.now();
-
-        if (this.state === 'warning' && this.breakTime && now >= this.breakTime) {
-            this.state = 'broken';
-            this.breakTime = null; // Reset break time
-            this.warningTime = null; // Reset warning time
-            // Play break sound if synth is initialized
-            if (breakSynth) {
-                breakSynth.triggerAttackRelease('8n');
-            }
-        } else if (this.state === 'solid' && this.warningTime && now >= this.warningTime) {
-            // This transition is now handled in player.move when landing on a solid block
-            this.warningTime = null; // Reset warning time after transition
-        }
-    }
+  }
 }
 
-function initGame(mode) {
-    gameMode = mode;
-    gameRunning = true;
-    startScreen.classList.add('hidden'); // Hide start screen
-    gameOverScreen.classList.add('hidden'); // Hide game over screen
-    canvas.classList.remove('hidden'); // Show canvas
-    inGameMenuButton.classList.remove('hidden'); // Show in-game menu button
-    inGameMenuButton.style.display = 'block'; // Ensure it's visible
-
-    // Show/hide mobile controls based on mode and screen size
-    if (window.innerWidth <= 768) {
-        mobileControlsContainer.classList.remove('hidden');
-        player1MobileControls.classList.remove('hidden');
-        if (gameMode === 'two') {
-            player2MobileControls.classList.remove('hidden');
-        } else {
-            player2MobileControls.classList.add('hidden');
-        }
-    } else {
-        mobileControlsContainer.classList.add('hidden'); // Hide mobile controls on desktop
-    }
-
-    // Initialize Sound Effects Synths here to ensure Tone.js is loaded
-    if (typeof Tone !== 'undefined') {
-        // Check if context is running, if not, start it (needed for some browsers)
-        if (Tone.context.state !== 'running') {
-            Tone.context.resume();
-        }
-        moveSynth = new Tone.Synth().toDestination();
-        breakSynth = new Tone.NoiseSynth().toDestination();
-    } else {
-        console.warn("Tone.js not loaded. Sound effects will be disabled.");
-        moveSynth = null; // Ensure synths are null if Tone is not available
-        breakSynth = null;
-    }
-
-    // Initialize grid
-    grid = [];
-    for (let y = 0; y < GRID_SIZE; y++) {
-        for (let x = 0; x < GRID_SIZE; x++) {
-            grid.push(new Block(x, y));
-        }
-    }
-
-    // Initialize players
-    players = [];
-    // Player 1 (Top-left corner)
-    players.push(new Player(1, 0, 0, COLORS.PLAYER1, {
-        up: 'ArrowUp',
-        down: 'ArrowDown',
-        left: 'ArrowLeft',
-        right: 'ArrowRight'
-    }, 'Cyan Player')); // Added color name
-
-    if (gameMode === 'two') {
-        // Player 2 (Bottom-right corner)
-        players.push(new Player(2, GRID_SIZE - 1, GRID_SIZE - 1, COLORS.PLAYER2, {
-            up: 'w',
-            down: 's',
-            left: 'a',
-            right: 'd'
-        }, 'Yellow Player')); // Added color name
-    } else {
-        // Simple AI player for single player mode (Bottom-right corner)
-        players.push(new Player(2, GRID_SIZE - 1, GRID_SIZE - 1, COLORS.PLAYER2, null, 'Yellow Player (AI)')); // No controls for AI, added color name
-    }
-
-    // Set canvas size based on grid and block size
-    canvas.width = GRID_SIZE * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_GAP;
-    canvas.height = GRID_SIZE * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_GAP;
-
-    gameInfo.style.display = window.innerWidth > 768 ? 'block' : 'none'; // Show keyboard info only on desktop
-
-    gameLoop(); // Start the game loop
+function updateHUD() {
+  modeLabel.textContent = gameMode === 'two' ? '2P' : '1P';
+  p2LabelEl.textContent = gameMode === 'two' ? 'P2' : 'AI';
+  p1WinsEl.textContent = scores.p1;
+  p2WinsEl.textContent = scores.p2;
+  gameInfo.textContent = gameMode === 'two' ? 'P1 ↑↓←→ · P2 WASD' : '↑↓←→ Move';
+  player1MobileControls.classList.remove('hidden');
+  player2MobileControls.classList.toggle('hidden', gameMode !== 'two');
 }
 
-function update() {
-    if (!gameRunning) return;
+function initGame(mode, keepScores = false) {
+  if (rafId) cancelAnimationFrame(rafId);
+  if (gameOverTimeout) clearTimeout(gameOverTimeout);
 
-    // Update blocks
-    grid.forEach(block => block.update());
+  ensureAudio();
+  if (!keepScores || mode !== gameMode) {
+    scores = { p1: 0, p2: 0 };
+  }
+  gameMode = mode;
+  inSession = true;
+  gameRunning = true;
+  isPaused = false;
+  gameTime = 0;
+  pendingWinner = null;
 
-    // Check if players are on broken blocks
-    players.forEach(player => {
-        if (!player.isAlive) return;
+  startScreen.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  gameOverScreen.classList.add('hidden');
+  hudBar.classList.remove('hidden');
+  canvas.classList.remove('hidden');
+  mobileControlsContainer.classList.remove('hidden');
 
-        const blockIndex = player.gridY * GRID_SIZE + player.gridX;
-        if (grid[blockIndex] && grid[blockIndex].state === 'broken') {
-            player.isAlive = false;
-        }
-    });
-
-    // AI logic for single player mode
-    if (gameMode === 'single' && players[1].isAlive) {
-        const aiPlayer = players[1];
-        // Smarter AI: Try to move to an adjacent solid block that is not already a warning
-        if (Date.now() - aiPlayer.moveTimer >= aiPlayer.moveDelay * 1.5) { // AI moves slightly slower
-            const possibleMoves = [];
-            const moves = [[0, -1], [0, 1], [-1, 0], [1, 0]]; // Up, Down, Left, Right
-
-            // Prioritize moves to solid blocks
-            moves.forEach(move => {
-                const newX = aiPlayer.gridX + move[0];
-                const newY = aiPlayer.gridY + move[1];
-                const blockIndex = newY * GRID_SIZE + newX;
-
-                if (newX >= 0 && newX < GRID_SIZE && newY >= 0 && newY < GRID_SIZE) {
-                    if (grid[blockIndex] && grid[blockIndex].state === 'solid') {
-                        possibleMoves.push(move);
-                    }
-                }
-            });
-
-            // If no solid blocks, consider warning blocks as a last resort
-            if (possibleMoves.length === 0) {
-                moves.forEach(move => {
-                    const newX = aiPlayer.gridX + move[0];
-                    const newY = aiPlayer.gridY + move[1];
-                    const blockIndex = newY * GRID_SIZE + newX;
-
-                    if (newX >= 0 && newX < GRID_SIZE && newY >= 0 && newY < GRID_SIZE) {
-                        if (grid[blockIndex] && grid[blockIndex].state === 'warning') {
-                            possibleMoves.push(move);
-                        }
-                    }
-                });
-            }
-
-            if (possibleMoves.length > 0) {
-                // Choose a random move from the possible moves
-                const randomMove = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
-                aiPlayer.move(randomMove[0], randomMove[1]);
-            } else {
-                // If no solid or warning adjacent blocks, the AI is trapped and will eventually fall
-            }
-        }
+  grid = [];
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      grid.push(new Block(x, y));
     }
+  }
 
-    // Check for game over
-    const alivePlayers = players.filter(player => player.isAlive);
-    if (alivePlayers.length <= 1) {
-        gameRunning = false;
-        setTimeout(() => { // Delay game over screen slightly
-            showGameOver(alivePlayers.length === 1 ? alivePlayers[0] : null);
-        }, 500);
+  players = [];
+  players.push(
+    new Player(
+      1,
+      0,
+      0,
+      COLORS.PLAYER1,
+      { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' },
+      'Player 1 (Cyan)'
+    )
+  );
+
+  if (gameMode === 'two') {
+    players.push(
+      new Player(
+        2,
+        GRID_SIZE - 1,
+        GRID_SIZE - 1,
+        COLORS.PLAYER2,
+        { up: 'w', down: 's', left: 'a', right: 'd' },
+        'Player 2 (Yellow)'
+      )
+    );
+  } else {
+    players.push(
+      new Player(2, GRID_SIZE - 1, GRID_SIZE - 1, COLORS.PLAYER2, null, 'AI (Yellow)')
+    );
+  }
+
+  canvas.width = GRID_SIZE * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_GAP;
+  canvas.height = GRID_SIZE * (BLOCK_SIZE + BLOCK_GAP) + BLOCK_GAP;
+
+  updateHUD();
+  draw();
+
+  if (window.PlayZShell) {
+    window.PlayZShell.setPaused(false);
+    window.PlayZShell.setPauseVisible(true);
+  }
+
+  lastFrameTime = performance.now();
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+function update(dtMs) {
+  if (!gameRunning || isPaused) return;
+  gameTime += dtMs;
+
+  grid.forEach((block) => block.update());
+
+  players.forEach((player) => {
+    if (!player.isAlive) return;
+    const blockIndex = player.gridY * GRID_SIZE + player.gridX;
+    if (grid[blockIndex] && grid[blockIndex].state === 'broken') {
+      player.isAlive = false;
     }
+  });
+
+  if (gameMode === 'single' && players[1].isAlive) {
+    const aiPlayer = players[1];
+    if (gameTime - aiPlayer.moveTimer >= aiPlayer.moveDelay * 1.45) {
+      const solidMoves = [];
+      const warningMoves = [];
+      const moves = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+
+      moves.forEach((move) => {
+        const newX = aiPlayer.gridX + move[0];
+        const newY = aiPlayer.gridY + move[1];
+        if (newX >= 0 && newX < GRID_SIZE && newY >= 0 && newY < GRID_SIZE) {
+          const block = grid[newY * GRID_SIZE + newX];
+          if (block?.state === 'solid') solidMoves.push(move);
+          else if (block?.state === 'warning') warningMoves.push(move);
+        }
+      });
+
+      const candidates = solidMoves.length > 0 ? solidMoves : warningMoves;
+      if (candidates.length > 0) {
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        aiPlayer.move(chosen[0], chosen[1]);
+      }
+    }
+  }
+
+  const alivePlayers = players.filter((player) => player.isAlive);
+  if (alivePlayers.length <= 1) {
+    gameRunning = false;
+    pendingWinner = alivePlayers.length === 1 ? alivePlayers[0] : null;
+    gameOverTimeout = setTimeout(() => {
+      if (!isPaused && inSession) {
+        showGameOver(pendingWinner);
+      }
+    }, 450);
+  }
 }
 
 function draw() {
-    // Clear canvas
-    ctx.fillStyle = COLORS.BACKGROUND;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Draw blocks
-    grid.forEach(block => block.draw());
-
-    // Draw players
-    players.forEach(player => player.draw());
+  ctx.fillStyle = COLORS.BACKGROUND;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  grid.forEach((block) => block.draw());
+  players.forEach((player) => player.draw());
 }
 
-function gameLoop() {
-    update();
-    draw();
+function gameLoop(timestamp) {
+  if (!gameRunning || isPaused) {
+    rafId = null;
+    return;
+  }
+  const dtMs = Math.min(timestamp - lastFrameTime, 50);
+  lastFrameTime = timestamp;
 
-    if (gameRunning) {
-        requestAnimationFrame(gameLoop);
-    }
+  update(dtMs);
+  draw();
+
+  if (gameRunning && !isPaused) {
+    rafId = requestAnimationFrame(gameLoop);
+  }
 }
 
 function showGameOver(winner) {
-    canvas.classList.add('hidden'); // Hide canvas
-    inGameMenuButton.classList.add('hidden'); // Hide in-game menu button
-    mobileControlsContainer.classList.add('hidden'); // Hide mobile controls
-    
-    // Set the winner text clearly with the proper colorName
-    if (winner) {
-        winnerInfo.textContent = `${winner.colorName} Wins!`;
-        winnerInfo.style.color = winner.color; // Set text color to match winner's color
-    } else {
-        winnerInfo.textContent = 'It\'s a Draw!';
-        winnerInfo.style.color = '#ffffff'; // Default white for draw
+  inSession = false;
+  isPaused = false;
+  if (winner) {
+    if (winner.id === 1) scores.p1++;
+    else scores.p2++;
+    updateHUD();
+    winnerInfo.textContent = `${winner.label} Wins!`;
+    winnerInfo.style.color = winner.color;
+  } else {
+    winnerInfo.textContent = "It's a Draw!";
+    winnerInfo.style.color = '#ffffff';
+  }
+
+  gameOverScreen.classList.remove('hidden');
+
+  if (window.PlayZShell) {
+    window.PlayZShell.setPaused(false);
+    window.PlayZShell.setPauseVisible(false);
+  }
+}
+
+function togglePause(forcePause) {
+  if (!inSession) return;
+  const nextPaused = typeof forcePause === 'boolean' ? forcePause : !isPaused;
+  if (nextPaused === isPaused) return;
+
+  isPaused = nextPaused;
+  pauseScreen.classList.toggle('hidden', !isPaused);
+
+  if (window.PlayZShell) {
+    window.PlayZShell.setPaused(isPaused);
+  }
+
+  if (isPaused) {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
     }
-    
-    // Show game over screen with proper styling
-    gameOverScreen.style.display = 'flex'; // Use flex to center content
-    gameOverScreen.classList.remove('hidden');
-    
-    // Ensure the main menu button is visible and properly positioned
-    gameOverMainMenuButton.style.display = 'block';
-    gameOverMainMenuButton.style.margin = '20px auto'; // Center horizontally with margin
+    if (gameOverTimeout) {
+      clearTimeout(gameOverTimeout);
+      gameOverTimeout = null;
+    }
+  } else if (gameRunning) {
+    lastFrameTime = performance.now();
+    rafId = requestAnimationFrame(gameLoop);
+  } else {
+    showGameOver(pendingWinner);
+  }
 }
 
-function resetGame() {
-    gameMode = null;
-    gameRunning = false;
-    grid = [];
-    players = [];
-    canvas.classList.add('hidden'); // Hide canvas
-    inGameMenuButton.classList.add('hidden'); // Hide in-game menu button
-    inGameMenuButton.style.display = 'none'; // Ensure it's hidden
-    mobileControlsContainer.classList.add('hidden'); // Hide mobile controls
-    gameOverScreen.classList.add('hidden'); // Hide game over screen
-    gameOverScreen.style.display = 'none'; // Ensure it's hidden
-    startScreen.classList.remove('hidden'); // Show start screen
-    gameInfo.style.display = 'block'; // Show game info (keyboard controls) in main menu
+function returnToModeMenu() {
+  if (rafId) cancelAnimationFrame(rafId);
+  if (gameOverTimeout) clearTimeout(gameOverTimeout);
+  rafId = null;
+  gameMode = null;
+  inSession = false;
+  gameRunning = false;
+  isPaused = false;
+  grid = [];
+  players = [];
+  canvas.classList.add('hidden');
+  hudBar.classList.add('hidden');
+  mobileControlsContainer.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  gameOverScreen.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+
+  if (window.PlayZShell) {
+    window.PlayZShell.setPaused(false);
+    window.PlayZShell.setPauseVisible(false);
+  }
 }
 
-// Event Listeners
-singlePlayerBtn.addEventListener('click', () => initGame('single'));
-twoPlayerBtn.addEventListener('click', () => initGame('two'));
+singlePlayerBtn.addEventListener('click', () => initGame('single', false));
+twoPlayerBtn.addEventListener('click', () => initGame('two', false));
+resumeButton.addEventListener('click', () => togglePause(false));
+pauseRestartButton.addEventListener('click', () => initGame(gameMode, true));
+pauseMenuButton.addEventListener('click', returnToModeMenu);
+playAgainButton.addEventListener('click', () => initGame(gameMode, true));
+gameOverMainMenuButton.addEventListener('click', returnToModeMenu);
 
-// Game Over Main Menu button event listener
-gameOverMainMenuButton.addEventListener('click', resetGame);
-
-// In-game Main Menu button event listener
-inGameMenuButton.addEventListener('click', resetGame);
-
-// Keyboard Controls
 document.addEventListener('keydown', (event) => {
-    if (!gameRunning) return;
-
-    players.forEach(player => {
-        if (player.isAlive && player.controls) {
-            switch (event.key) {
-                case player.controls.up:
-                    player.move(0, -1);
-                    break;
-                case player.controls.down:
-                    player.move(0, 1);
-                    break;
-                case player.controls.left:
-                    player.move(-1, 0);
-                    break;
-                case player.controls.right:
-                    player.move(1, 0);
-                    break;
-            }
-        }
-    });
-});
-
-// Mobile Touch Controls
-controlButtons.forEach(button => {
-    button.addEventListener('touchstart', (event) => {
-        event.preventDefault(); // Prevent scrolling/zooming
-        if (!gameRunning) return;
-
-        const playerNumber = parseInt(button.dataset.player);
-        const direction = button.dataset.direction;
-        const controlledPlayer = players.find(p => p.id === playerNumber);
-
-        if (controlledPlayer && controlledPlayer.isAlive) {
-            switch (direction) {
-                case 'up':
-                    controlledPlayer.move(0, -1);
-                    break;
-                case 'down':
-                    controlledPlayer.move(0, 1);
-                    break;
-                case 'left':
-                    controlledPlayer.move(-1, 0);
-                    break;
-                case 'right':
-                    controlledPlayer.move(1, 0);
-                    break;
-            }
-        }
-    });
-    // Add touchend to prevent continuous movement
-    button.addEventListener('touchend', (event) => { 
-        event.preventDefault(); 
-    });
-});
-
-// Handle window resize to maintain responsiveness
-window.addEventListener('resize', () => {
-    if (gameRunning) {
-        // Redraw to ensure everything is centered correctly
-        draw();
+  if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
+    if (inSession) {
+      event.preventDefault();
+      togglePause();
     }
-    // Adjust visibility of mobile controls based on window size and game state
-    if (window.innerWidth <= 768 && gameRunning) {
-        mobileControlsContainer.classList.remove('hidden');
-        player1MobileControls.classList.remove('hidden');
-        if (gameMode === 'two') {
-            player2MobileControls.classList.remove('hidden');
-        } else {
-            player2MobileControls.classList.add('hidden');
-        }
-    } else {
-        mobileControlsContainer.classList.add('hidden');
+    return;
+  }
+
+  if (!gameRunning || isPaused) return;
+  if (event.key.startsWith('Arrow')) event.preventDefault();
+
+  players.forEach((player) => {
+    if (player.isAlive && player.controls) {
+      const k = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (k === player.controls.up) player.move(0, -1);
+      else if (k === player.controls.down) player.move(0, 1);
+      else if (k === player.controls.left) player.move(-1, 0);
+      else if (k === player.controls.right) player.move(1, 0);
     }
-    gameInfo.style.display = window.innerWidth > 768 && gameRunning ? 'block' : 'none';
+  });
 });
 
-// Ensure Tone.js audio context is resumed on a user gesture (like button click)
-document.addEventListener('click', () => {
-    if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
-        Tone.context.resume();
+controlButtons.forEach((button) => {
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    if (!gameRunning || isPaused) return;
+    const playerNumber = parseInt(button.dataset.player, 10);
+    const direction = button.dataset.direction;
+    const controlledPlayer = players.find((p) => p.id === playerNumber);
+
+    if (controlledPlayer && controlledPlayer.isAlive) {
+      if (direction === 'up') controlledPlayer.move(0, -1);
+      else if (direction === 'down') controlledPlayer.move(0, 1);
+      else if (direction === 'left') controlledPlayer.move(-1, 0);
+      else if (direction === 'right') controlledPlayer.move(1, 0);
     }
+  });
 });
 
-// Initial state setup
-canvas.classList.add('hidden'); // Hide canvas initially
-inGameMenuButton.classList.add('hidden'); // Hide in-game menu button initially
-inGameMenuButton.style.display = 'none'; // Ensure it's not visible at start
-mobileControlsContainer.classList.add('hidden'); // Hide mobile controls initially
-gameInfo.style.display = 'block'; // Show keyboard info in main menu
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && inSession && !isPaused) {
+    togglePause(true);
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (window.PlayZShell) {
+    window.PlayZShell.setPauseHandler(() => togglePause());
+    window.PlayZShell.setPauseVisible(false);
+  }
+});

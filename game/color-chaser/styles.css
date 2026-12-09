@@ -1,477 +1,339 @@
-/* Define a monochrome palette */
-        :root {
-            --primary-color: #00FF00; /* A bright green for accent */
-            --background-color: #000000; /* Black background */
-            --game-background: #1A1A1A; /* Dark gray for game area */
-            --text-color: #FFFFFF; /* White text */
-            --danger-color: #FF0000; /* Red for lives/danger */
-            --border-color: #888888; /* Gray for borders */
-            --shadow-color: #444444; /* Darker gray for shadows */
-        }
+:root {
+  --primary-color: #e8f046;
+  --background-color: #181a20;
+  --game-background: #0f1218;
+  --text-color: #ffffff;
+  --danger-color: #ff4d5a;
+}
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-        body {
-            font-family: 'Press Start 2P', cursive;
-            background: #181a20;
-            color: var(--text-color);
-            margin: 0;
-            padding: 0;
-        }
+body {
+  font-family: var(--playz-font-normal, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
+  letter-spacing: 0.04em;
+  background: var(--playz-bg, #181a20);
+  color: var(--text-color);
+  user-select: none;
+  -webkit-user-select: none;
+}
 
-        .game-wrapper {
-            width: min(92vw, 480px);
-            min-height: 520px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            background: var(--game-background);
-            border: 3px solid var(--border-color);
-            box-shadow: 6px 6px 0px var(--shadow-color);
-            position: relative;
-            overflow: hidden;
-            box-sizing: border-box;
-            padding: 16px;
-            padding: 20px;
-        }
+.game-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
 
-        /* Remove the gradient border effect */
-        .game-wrapper::before {
-            content: none;
-        }
+.hud-bar {
+  position: absolute;
+  top: 16px;
+  left: 165px;
+  right: 165px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  z-index: 20;
+  pointer-events: none;
+}
 
-        .stats-container {
-            display: flex;
-            justify-content: space-between;
-            width: 100%;
-            /* Blocky border and background */
-            background: #333333;
-            border: 2px solid var(--border-color);
-            padding: 10px 15px;
-            box-shadow: 4px 4px 0px var(--shadow-color);
-            margin-bottom: 10px;
-        }
+.hud-pill {
+  font-size: clamp(12px, 1.7vw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  background-color: rgba(14, 16, 22, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 8px 14px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  font-variant-numeric: tabular-nums;
+}
 
-        .stat {
-            color: var(--text-color);
-            font-size: clamp(12px, 3vw, 18px); /* Smaller font for retro */
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-            text-align: center;
-        }
+.hud-pill span {
+  color: var(--primary-color);
+  font-weight: 800;
+}
 
-        .stat-label {
-            font-size: 0.7em;
-            opacity: 0.9;
-            margin-bottom: 2px;
-        }
+.lives-container {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 
-        .game-container {
-            position: relative;
-            width: 100%;
-            max-width: 400px;
-            aspect-ratio: 1;
-            /* Blocky border and background */
-            border: 4px solid var(--border-color);
-            background: var(--game-background);
-            /* Remove gradient background */
-            background-image: none;
-            box-shadow: 6px 6px 0px var(--shadow-color);
-            overflow: hidden;
-            /* Remove rounded corners */
-            border-radius: 0;
-        }
+.life {
+  width: 11px;
+  height: 11px;
+  background-color: var(--danger-color);
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
 
-        .target {
-            position: absolute;
-            /* Use blocky shapes */
-            width: clamp(25px, 7vw, 35px);
-            height: clamp(25px, 7vw, 35px);
-            /* Remove rounded corners */
-            border-radius: 0;
-            cursor: pointer;
-            transition: none; /* Remove smooth transition */
-            animation: fadeOut var(--target-fade-time) linear forwards; /* Animation duration set by JS */
-            /* Blocky shadow */
-            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.5);
-            border: 2px solid var(--text-color); /* Outline */
-        }
+.life.lost {
+  background-color: #2b141a;
+  border-color: rgba(255, 255, 255, 0.22);
+}
 
-        .target:hover {
-            transform: scale(1.05); /* Slight scale on hover */
-        }
+.game-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 25%, #19202e 0%, #0d1016 80%);
+  overflow: hidden;
+  touch-action: manipulation;
+  z-index: 1;
+}
 
-        /* Remove the inner highlight */
-        .target::after {
-            content: none;
-        }
+.game-container.is-paused .target {
+  animation-play-state: paused !important;
+}
 
-        .obstacle {
-            background-color: var(--text-color) !important; /* White obstacles */
-            border: 2px solid var(--border-color); /* Darker outline */
-            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.5);
-        }
+.target {
+  position: absolute;
+  border-radius: 10px;
+  cursor: pointer;
+  animation: fadeOut var(--target-fade-time) linear forwards;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  touch-action: manipulation;
+}
 
-        .obstacle::after {
-            content: none; /* Remove inner highlight */
-        }
+.obstacle {
+  background-color: #ffffff !important;
+  border: 2px solid #9aa3b2;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
 
-        .lives-container {
-            display: flex;
-            gap: 4px; /* Smaller gap for lives */
-            margin-top: 5px;
-        }
+@keyframes fadeOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.86); }
+}
 
-        .life {
-            /* Blocky life indicator */
-            width: 12px;
-            height: 12px;
-            background-color: var(--danger-color);
-            border-radius: 0; /* Square lives */
-            display: inline-block;
-            border: 1px solid var(--text-color);
-        }
+.progress-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  z-index: 20;
+  pointer-events: none;
+}
 
-        .life.lost {
-            background-color: #440000; /* Darker red for lost life */
-            opacity: 1; /* No opacity change */
-        }
+.progress-fill {
+  height: 100%;
+  background: var(--primary-color);
+  width: 0%;
+  transition: width 0.25s linear;
+}
 
-        @keyframes fadeOut {
-            from { opacity: 1; }
-            to { opacity: 0; }
-        }
+.overlay-screen {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(12, 14, 18, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  z-index: 100;
+  padding: 24px;
+  text-align: center;
+}
 
-        .resume-button {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            /* Blocky button */
-            width: 60px;
-            height: 60px;
-            background-color: rgba(0, 0, 0, 0.8);
-            border-radius: 0; /* Square button */
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            z-index: 5;
-            border: 3px solid var(--primary-color);
-            box-shadow: 4px 4px 0px rgba(0, 255, 0, 0.4);
-            transition: none; /* Remove smooth transition */
-        }
+#pause-screen,
+#game-over {
+  display: none;
+}
 
-        .resume-button:hover {
-            transform: translate(-50%, -50%) scale(1.05);
-            box-shadow: 6px 6px 0px rgba(0, 255, 0, 0.6);
-        }
+.overlay-screen h2 {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--primary-color);
+  text-shadow: 0 0 18px rgba(232, 240, 70, 0.35);
+}
 
-        .resume-button:active {
-            transform: translate(-50%, -50%) scale(0.95);
-        }
+#game-over h2 {
+  color: var(--danger-color);
+  text-shadow: 0 0 18px rgba(255, 77, 90, 0.35);
+}
 
-        .play-icon {
-            width: 0;
-            height: 0;
-            border-style: solid;
-            border-width: 15px 0 15px 25px;
-            border-color: transparent transparent transparent var(--primary-color);
-            margin-left: 3px;
-        }
+.overlay-screen p {
+  font-size: clamp(14px, 2.4vw, 17px);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: #d0d7e3;
+}
 
-        .resume-button.inactive {
-            display: none;
-        }
+.rule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
 
-        .how-to-play {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: transparent;
-            border: none;
-            color: var(--text-color);
-            font-size: 10px; /* Smaller font */
-            cursor: pointer;
-            opacity: 0.8;
-            transition: opacity 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 3px;
-            font-family: 'Press Start 2P', cursive;
-            text-transform: uppercase;
-        }
+.rule-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+}
 
-        .how-to-play:hover {
-            opacity: 1;
-        }
+.swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: inline-block;
+  border: 2px solid #ffffff;
+}
 
-        .how-to-play svg {
-             width: 12px;
-             height: 12px;
-             stroke-width: 3; /* Thicker lines for retro */
-        }
+.swatch-color {
+  background: var(--primary-color);
+}
 
+.swatch-white {
+  background: #ffffff;
+  border-color: #9aa3b2;
+}
 
-        .difficulty-indicator {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background: transparent;
-            color: var(--text-color);
-            font-size: 10px; /* Smaller font */
-            opacity: 0.8;
-            font-family: 'Press Start 2P', cursive;
-            text-transform: uppercase;
-        }
+.controls-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
 
-        .modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.9); /* Darker overlay */
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-        }
+.guide-mobile {
+  display: none;
+}
 
-        .modal.active {
-            opacity: 1;
-            pointer-events: all;
-        }
+.guide-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #e2e8f0;
+}
 
-        .modal-content {
-            background: #222222; /* Dark gray background */
-            padding: 20px;
-            /* Blocky border and shadow */
-            border: 4px solid var(--border-color);
-            box-shadow: 6px 6px 0px var(--shadow-color);
-            max-width: 400px;
-            width: 90%;
-            color: var(--text-color);
-            font-family: 'Press Start 2P', cursive;
-            /* Remove rounded corners */
-            border-radius: 0;
-            text-align: center;
-        }
+.guide-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: rgba(232, 240, 70, 0.14);
+  border: 1px solid rgba(232, 240, 70, 0.45);
+  color: var(--primary-color);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
 
-        .modal-title {
-            font-size: 18px; /* Smaller title */
-            margin-bottom: 15px;
-            color: var(--primary-color);
-            text-transform: uppercase;
-            border-bottom: 2px dashed var(--border-color); /* Dashed separator */
-            padding-bottom: 10px;
-        }
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 2px;
+}
 
-        .modal-text {
-            margin-bottom: 15px;
-            line-height: 1.5;
-            font-size: 12px; /* Smaller text */
-        }
+.overlay-btn {
+  padding: 14px 32px;
+  font-family: inherit;
+  font-size: clamp(15px, 2.4vw, 17px);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  background-color: var(--primary-color);
+  color: #101218;
+  border: 2px solid var(--primary-color);
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #a3ab1e;
+  transition: background-color 0.18s ease, transform 0.1s ease, box-shadow 0.18s ease;
+}
 
-        .modal-btn {
-            padding: 10px 15px;
-            background: var(--primary-color);
-            color: black; /* Black text on green button */
-            border: 2px solid var(--text-color); /* White border */
-            /* Blocky button */
-            border-radius: 0;
-            font-size: 12px;
-            cursor: pointer;
-            transition: none; /* Remove smooth transition */
-            text-transform: uppercase;
-            box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.5);
-            /* Apply retro font */
-            font-family: 'Press Start 2P', cursive;
-        }
+.overlay-btn:hover {
+  background-color: #f4fa66;
+  box-shadow: 0 5px 0 #a3ab1e, 0 0 22px rgba(232, 240, 70, 0.35);
+}
 
-        .modal-btn:hover {
-            background: #00CC00; /* Slightly darker green on hover */
-            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.7);
-        }
+.overlay-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #a3ab1e;
+}
 
-        .ball-example {
-            display: flex;
-            align-items: center;
-            justify-content: center; /* Center examples */
-            margin: 10px 0;
-            gap: 10px;
-        }
+.overlay-btn.secondary {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+}
 
-        .example-ball {
-            /* Blocky example */
-            width: 20px;
-            height: 20px;
-            border-radius: 0;
-            display: inline-block;
-            border: 2px solid var(--text-color);
-        }
+.overlay-btn.secondary:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--primary-color);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+}
 
-        .color-ball {
-             background: var(--primary-color); /* Green example */
-        }
+@media (hover: none) and (pointer: coarse), (max-width: 768px) {
+  .guide-desktop {
+    display: none;
+  }
 
-        .white-ball {
-            background: var(--text-color); /* White example */
-        }
+  .guide-mobile {
+    display: flex;
+  }
+}
 
-        .level-display {
-            color: var(--text-color);
-            font-size: 14px;
-            margin-top: 10px;
-            text-transform: uppercase;
-        }
+@media (max-width: 768px) {
+  .hud-bar {
+    top: 66px;
+    left: 12px;
+    right: 12px;
+    gap: 7px;
+  }
 
-        .difficulty-level {
-            color: var(--primary-color);
-            font-weight: normal; /* Retro fonts often don't have bold */
-        }
+  .hud-pill {
+    font-size: 11px;
+    padding: 6px 10px;
+    gap: 6px;
+    border-radius: 10px;
+  }
 
-        .progress-bar {
-            width: 80%;
-            height: 8px; /* Thicker progress bar */
-            background: #333333;
-            border: 2px solid var(--border-color);
-            border-radius: 0; /* Blocky */
-            overflow: hidden;
-            margin-top: 10px;
-            box-shadow: inset 2px 2px 0px rgba(0, 0, 0, 0.5);
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: var(--primary-color); /* Solid green fill */
-            width: 0%;
-            transition: width 0.3s linear; /* Linear transition */
-        }
-
-        .pulsing {
-            animation: none; /* Remove pulsing animation */
-        }
-
-        /* Custom keyframes for a more pixelated fade if needed, but standard fadeOut is okay */
-        /*
-        @keyframes pixelFadeOut {
-            0% { opacity: 1; }
-            50% { opacity: 0.5; }
-            100% { opacity: 0; }
-        }
-        */
-
-        @media (max-width: 480px) {
-            .game-wrapper {
-                padding: 15px;
-            }
-
-            .stats-container {
-                padding: 8px 10px;
-            }
-
-            .stat {
-                font-size: clamp(10px, 3vw, 16px);
-            }
-
-            .stat-label {
-                 font-size: 0.6em;
-            }
-
-            .target {
-                width: clamp(20px, 7vw, 30px);
-                height: clamp(20px, 7vw, 30px);
-            }
-
-            .resume-button {
-                width: 50px;
-                height: 50px;
-            }
-
-            .play-icon {
-                border-width: 12px 0 12px 20px;
-            }
-
-            .how-to-play, .difficulty-indicator {
-                font-size: 8px;
-                top: 5px;
-                right: 5px;
-                left: 5px;
-            }
-            .how-to-play { right: 5px; left: auto;}
-            .difficulty-indicator { left: 5px; right: auto;}
-
-            .modal-content {
-                padding: 15px;
-            }
-
-            .modal-title {
-                font-size: 16px;
-            }
-
-            .modal-text {
-                font-size: 10px;
-            }
-
-             .modal-btn {
-                font-size: 10px;
-                padding: 8px 12px;
-             }
-
-             .example-ball {
-                width: 16px;
-                height: 16px;
-             }
-        }
-
-        /* Remove hover effect on touch devices if needed */
-        @media (hover: none) {
-            .target:active {
-                transform: scale(0.95);
-            }
-             .resume-button:active {
-                transform: translate(-50%, -50%) scale(0.95);
-             }
-        }
-        /* Retro style for back button */
-    .back-button {
-        position: fixed;
-        bottom: 20px;
-        left: 20px;
-        background-color: #222222; /* Dark gray */
-        color: var(--text-color);
-        padding: 8px 15px;
-        border-radius: 0; /* Blocky */
-        z-index: 9999;
-        border: 2px solid var(--border-color);
-        box-shadow: 3px 3px 0px var(--shadow-color);
-        font-family: 'Press Start 2P', cursive;
-        font-size: 10px;
-        text-transform: uppercase;
-    }
-    .back-button a {
-        color: var(--text-color);
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        gap: 5px;
-    }
-    .back-button:hover {
-        background-color: #333333; /* Slightly lighter gray on hover */
-        box-shadow: 4px 4px 0px var(--shadow-color);
-    }
-     .back-button a::before {
-        content: '←'; /* Retro arrow */
-        font-size: 12px;
-     }
+  .life {
+    width: 9px;
+    height: 9px;
+  }
+}

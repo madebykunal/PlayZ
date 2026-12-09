@@ -1,265 +1,317 @@
- document.addEventListener('DOMContentLoaded', function() {
-      // DOM elements
-      const menuScreen = document.querySelector('.menu-screen');
-      const gameScreen = document.querySelector('.game-screen');
-      const singlePlayerBtn = document.getElementById('single-player');
-      const twoPlayerBtn = document.getElementById('two-player');
-      const backBtn = document.getElementById('back-btn');
-      const statusDisplay = document.getElementById('status');
-      const boardElement = document.getElementById('board');
-      
-      // Game variables
-      let gameActive = false;
-      let currentPlayer = 'X';
-      let gameMode = '';
-      let gameState = ['', '', '', '', '', '', '', '', ''];
-      
-      // Winning combinations
-      const winningConditions = [
-        [0, 1, 2], // Top row
-        [3, 4, 5], // Middle row
-        [6, 7, 8], // Bottom row
-        [0, 3, 6], // Left column
-        [1, 4, 7], // Middle column
-        [2, 5, 8], // Right column
-        [0, 4, 8], // Diagonal top-left to bottom-right
-        [2, 4, 6]  // Diagonal top-right to bottom-left
-      ];
-      
-      // Sounds (empty for now - could add retro sounds later)
-      const sounds = {
-        click: () => {},
-        win: () => {},
-        draw: () => {},
-        computerMove: () => {}
-      };
-      
-      // Initialize the board
-      function initBoard() {
-        boardElement.innerHTML = '';
-        for (let i = 0; i < 9; i++) {
-          const cell = document.createElement('div');
-          cell.classList.add('cell');
-          cell.dataset.index = i;
-          cell.addEventListener('click', handleCellClick);
-          boardElement.appendChild(cell);
-        }
+document.addEventListener('DOMContentLoaded', () => {
+  const menuScreen = document.getElementById('menu-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const pauseScreen = document.getElementById('pause-screen');
+  const hudBar = document.getElementById('hud-bar');
+  const singlePlayerBtn = document.getElementById('single-player');
+  const twoPlayerBtn = document.getElementById('two-player');
+  const backBtn = document.getElementById('back-btn');
+  const newRoundBtn = document.getElementById('new-round-btn');
+  const resumeBtn = document.getElementById('resume-btn');
+  const pauseRestartBtn = document.getElementById('pause-restart-btn');
+  const pauseModeBtn = document.getElementById('pause-mode-btn');
+  const statusDisplay = document.getElementById('status');
+  const boardElement = document.getElementById('board');
+  const scoreXEl = document.getElementById('score-x');
+  const scoreTieEl = document.getElementById('score-tie');
+  const scoreOEl = document.getElementById('score-o');
+  const labelOEl = document.getElementById('label-o');
+
+  let inSession = false;
+  let isPaused = false;
+  let gameActive = false;
+  let currentPlayer = 'X';
+  let gameMode = '';
+  let gameState = ['', '', '', '', '', '', '', '', ''];
+  let scores = { X: 0, O: 0, tie: 0 };
+  let pendingTimeout = null;
+  let pendingAction = null;
+  let cells = [];
+
+  const winningConditions = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6]
+  ];
+
+  function clearPendingTimeout() {
+    if (pendingTimeout) {
+      clearTimeout(pendingTimeout);
+      pendingTimeout = null;
+    }
+    pendingAction = null;
+  }
+
+  function scheduleAction(fn, delay) {
+    clearPendingTimeout();
+    pendingAction = fn;
+    pendingTimeout = setTimeout(() => {
+      pendingTimeout = null;
+      const action = pendingAction;
+      pendingAction = null;
+      if (inSession && !isPaused && action) {
+        action();
       }
-      
-      // Handle cell click
-      function handleCellClick(event) {
-        const clickedCell = event.target;
-        const clickedCellIndex = parseInt(clickedCell.dataset.index);
-        
-        if (gameState[clickedCellIndex] !== '' || !gameActive) return;
-        
-        updateCell(clickedCell, clickedCellIndex);
+    }, delay);
+  }
+
+  function updateScoreUI() {
+    scoreXEl.textContent = scores.X;
+    scoreTieEl.textContent = scores.tie;
+    scoreOEl.textContent = scores.O;
+    labelOEl.textContent = gameMode === 'single' ? 'AI' : 'O';
+  }
+
+  function initBoard() {
+    boardElement.innerHTML = '';
+    cells = [];
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.classList.add('cell');
+      cell.dataset.index = i;
+      cell.setAttribute('aria-label', `Cell ${i + 1}`);
+      cell.addEventListener('pointerdown', handleCellClick);
+      boardElement.appendChild(cell);
+      cells.push(cell);
+    }
+  }
+
+  function handleCellClick(event) {
+    event.preventDefault();
+    if (!inSession || isPaused || !gameActive) return;
+    const clickedCell = event.currentTarget;
+    const clickedCellIndex = parseInt(clickedCell.dataset.index, 10);
+
+    if (gameState[clickedCellIndex] !== '') return;
+    if (gameMode === 'single' && currentPlayer === 'O') return;
+
+    updateCell(clickedCell, clickedCellIndex);
+    checkForWin();
+
+    if (gameMode === 'single' && gameActive && currentPlayer === 'O') {
+      scheduleAction(() => {
+        if (!gameActive || isPaused) return;
+        computerMove();
         checkForWin();
-        
-        if (gameMode === 'single' && gameActive && currentPlayer === 'O') {
-          // Computer's turn
-          setTimeout(() => {
-            computerMove();
-            checkForWin();
-          }, 500);
-        }
-      }
-      
-      // Computer move
-      function computerMove() {
-        // Try to win
-        for (let i = 0; i < 9; i++) {
-          if (gameState[i] === '') {
-            gameState[i] = 'O';
-            if (checkWinCondition()) {
-              updateCell(document.querySelector(`[data-index="${i}"]`), i);
-              return;
-            }
-            gameState[i] = '';
-          }
-        }
-        
-        // Try to block player
-        for (let i = 0; i < 9; i++) {
-          if (gameState[i] === '') {
-            gameState[i] = 'X';
-            if (checkWinCondition()) {
-              gameState[i] = 'O';
-              updateCell(document.querySelector(`[data-index="${i}"]`), i);
-              return;
-            }
-            gameState[i] = '';
-          }
-        }
-        
-        // Take center if available
-        if (gameState[4] === '') {
-          gameState[4] = 'O';
-          updateCell(document.querySelector('[data-index="4"]'), 4);
+      }, 340);
+    }
+  }
+
+  function computerMove() {
+    for (let i = 0; i < 9; i++) {
+      if (gameState[i] === '') {
+        gameState[i] = 'O';
+        if (checkWinCondition()) {
+          updateCell(cells[i], i);
           return;
         }
-        
-        // Take a corner
-        const corners = [0, 2, 6, 8];
-        const availableCorners = corners.filter(corner => gameState[corner] === '');
-        if (availableCorners.length > 0) {
-          const randomCorner = availableCorners[Math.floor(Math.random() * availableCorners.length)];
-          gameState[randomCorner] = 'O';
-          updateCell(document.querySelector(`[data-index="${randomCorner}"]`), randomCorner);
+        gameState[i] = '';
+      }
+    }
+
+    for (let i = 0; i < 9; i++) {
+      if (gameState[i] === '') {
+        gameState[i] = 'X';
+        if (checkWinCondition()) {
+          gameState[i] = 'O';
+          updateCell(cells[i], i);
           return;
         }
-        
-        // Take any available cell
-        const availableCells = gameState.map((cell, index) => cell === '' ? index : null).filter(cell => cell !== null);
-        if (availableCells.length > 0) {
-          const randomCell = availableCells[Math.floor(Math.random() * availableCells.length)];
-          gameState[randomCell] = 'O';
-          updateCell(document.querySelector(`[data-index="${randomCell}"]`), randomCell);
-        }
+        gameState[i] = '';
       }
-      
-      // Update cell
-      function updateCell(cell, index) {
-        sounds.click();
-        gameState[index] = currentPlayer;
-        
-        cell.classList.add('pixel-appear');
-        cell.classList.add(`cell-${currentPlayer.toLowerCase()}`);
-        
-        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-        statusDisplay.textContent = `${currentPlayer}'s turn`;
+    }
+
+    if (gameState[4] === '') {
+      updateCell(cells[4], 4);
+      return;
+    }
+
+    const corners = [0, 2, 6, 8];
+    const availableCorners = corners.filter((corner) => gameState[corner] === '');
+    if (availableCorners.length > 0) {
+      const randomCorner = availableCorners[Math.floor(Math.random() * availableCorners.length)];
+      updateCell(cells[randomCorner], randomCorner);
+      return;
+    }
+
+    const availableCells = [];
+    for (let i = 0; i < 9; i++) {
+      if (gameState[i] === '') availableCells.push(i);
+    }
+    if (availableCells.length > 0) {
+      const randomCell = availableCells[Math.floor(Math.random() * availableCells.length)];
+      updateCell(cells[randomCell], randomCell);
+    }
+  }
+
+  function updateCell(cell, index) {
+    gameState[index] = currentPlayer;
+    cell.classList.add('pixel-appear', `cell-${currentPlayer.toLowerCase()}`);
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    statusDisplay.textContent = `${currentPlayer === 'O' && gameMode === 'single' ? 'AI' : currentPlayer}'s Turn`;
+  }
+
+  function checkForWin() {
+    const winInfo = getWinInfo();
+    if (winInfo) {
+      winInfo.combo.forEach((index) => cells[index].classList.add('win-cell'));
+      const winner = currentPlayer === 'X' ? 'O' : 'X';
+      scores[winner]++;
+      updateScoreUI();
+      statusDisplay.textContent = `${winner === 'O' && gameMode === 'single' ? 'AI' : winner} Wins!`;
+      statusDisplay.classList.add('blink');
+      gameActive = false;
+      scheduleAction(resetGame, 1600);
+      return;
+    }
+
+    if (!gameState.includes('')) {
+      scores.tie++;
+      updateScoreUI();
+      statusDisplay.textContent = 'Draw!';
+      statusDisplay.classList.add('blink');
+      gameActive = false;
+      scheduleAction(resetGame, 1600);
+    }
+  }
+
+  function checkWinCondition() {
+    for (let i = 0; i < winningConditions.length; i++) {
+      const [a, b, c] = winningConditions[i];
+      if (gameState[a] !== '' && gameState[a] === gameState[b] && gameState[b] === gameState[c]) {
+        return true;
       }
-      
-      // Check for win or draw
-      function checkForWin() {
-        let roundWon = checkWinCondition();
-        
-        if (roundWon) {
-          const winInfo = getWinInfo();
-          drawWinLine(winInfo.combo, winInfo.type);
-          
-          statusDisplay.textContent = `${currentPlayer === 'X' ? 'O' : 'X'} Wins!`;
-          statusDisplay.classList.add('blink');
-          gameActive = false;
-          sounds.win();
-          
-          // Auto-start new game after delay
-          setTimeout(() => {
-            resetGame();
-          }, 2000);
-          return;
-        }
-        
-        let roundDraw = !gameState.includes('');
-        if (roundDraw) {
-          statusDisplay.textContent = 'Draw!';
-          statusDisplay.classList.add('blink');
-          gameActive = false;
-          sounds.draw();
-          
-          // Auto-start new game after delay
-          setTimeout(() => {
-            resetGame();
-          }, 2000);
-          return;
-        }
+    }
+    return false;
+  }
+
+  function getWinInfo() {
+    for (let i = 0; i < winningConditions.length; i++) {
+      const [a, b, c] = winningConditions[i];
+      if (gameState[a] !== '' && gameState[a] === gameState[b] && gameState[b] === gameState[c]) {
+        return { combo: winningConditions[i] };
       }
-      
-      // Check win condition
-      function checkWinCondition() {
-        for (let i = 0; i < winningConditions.length; i++) {
-          const [a, b, c] = winningConditions[i];
-          if (gameState[a] !== '' && 
-              gameState[a] === gameState[b] && 
-              gameState[b] === gameState[c]) {
-            return true;
-          }
-        }
-        return false;
-      }
-      
-      // Get winning line info
-      function getWinInfo() {
-        for (let i = 0; i < winningConditions.length; i++) {
-          const [a, b, c] = winningConditions[i];
-          if (gameState[a] !== '' && 
-              gameState[a] === gameState[b] && 
-              gameState[b] === gameState[c]) {
-            
-            let type;
-            // Determine win type
-            if (i < 3) type = { class: 'horizontal', pos: `row-${i}` }; // Rows
-            else if (i < 6) type = { class: 'vertical', pos: `col-${i-3}` }; // Columns
-            else if (i === 6) type = { class: 'diagonal-1', pos: '' }; // Diagonal 1
-            else type = { class: 'diagonal-2', pos: '' }; // Diagonal 2
-            
-            return { combo: winningConditions[i], type };
-          }
-        }
-        return null;
-      }
-      
-      // Draw win line
-      function drawWinLine(combo, type) {
-        const line = document.createElement('div');
-        line.classList.add('win-line', type.class);
-        if (type.pos) line.classList.add(type.pos);
-        
-        const firstCell = document.querySelector(`[data-index="${combo[0]}"]`);
-        firstCell.appendChild(line);
-        
-        // Highlight winning cells
-        combo.forEach(index => {
-          const cell = document.querySelector(`[data-index="${index}"]`);
-          cell.classList.add('win-cell');
-        });
-      }
-      
-      // Reset game
-      function resetGame() {
-        gameActive = true;
-        currentPlayer = 'X';
-        gameState = ['', '', '', '', '', '', '', '', ''];
-        statusDisplay.textContent = `${currentPlayer}'s turn`;
-        statusDisplay.classList.remove('blink');
-        
-        document.querySelectorAll('.cell').forEach(cell => {
-          cell.classList.remove('cell-x', 'cell-o', 'pixel-appear', 'win-cell');
-          cell.innerHTML = '';
-        });
-        
-        // Remove any win lines
-        document.querySelectorAll('.win-line').forEach(line => {
-          line.remove();
-        });
-        
-        if (gameMode === 'single' && currentPlayer === 'O') {
-          setTimeout(computerMove, 400);
-        }
-      }
-      
-      // Event listeners for menu buttons
-      singlePlayerBtn.addEventListener('click', () => {
-        sounds.click();
-        gameMode = 'single';
-        menuScreen.style.display = 'none';
-        gameScreen.style.display = 'block';
-        initBoard();
-        resetGame();
-      });
-      
-      twoPlayerBtn.addEventListener('click', () => {
-        sounds.click();
-        gameMode = 'two';
-        menuScreen.style.display = 'none';
-        gameScreen.style.display = 'block';
-        initBoard();
-        resetGame();
-      });
-      
-      backBtn.addEventListener('click', () => {
-        sounds.click();
-        menuScreen.style.display = 'flex';
-        gameScreen.style.display = 'none';
-      });
+    }
+    return null;
+  }
+
+  function resetGame() {
+    clearPendingTimeout();
+    gameActive = true;
+    currentPlayer = 'X';
+    gameState = ['', '', '', '', '', '', '', '', ''];
+    statusDisplay.textContent = "X's Turn";
+    statusDisplay.classList.remove('blink');
+
+    cells.forEach((cell) => {
+      cell.classList.remove('cell-x', 'cell-o', 'pixel-appear', 'win-cell');
     });
+  }
+
+  function togglePause(forcePause) {
+    if (!inSession) return;
+    const nextPaused = typeof forcePause === 'boolean' ? forcePause : !isPaused;
+    if (nextPaused === isPaused) return;
+
+    isPaused = nextPaused;
+    pauseScreen.classList.toggle('hidden', !isPaused);
+
+    if (window.PlayZShell) {
+      window.PlayZShell.setPaused(isPaused);
+    }
+
+    if (isPaused) {
+      if (pendingTimeout) {
+        clearTimeout(pendingTimeout);
+        pendingTimeout = null;
+      }
+    } else {
+      if (!gameActive) {
+        resetGame();
+      } else if (gameMode === 'single' && currentPlayer === 'O') {
+        scheduleAction(() => {
+          if (!gameActive || isPaused) return;
+          computerMove();
+          checkForWin();
+        }, 340);
+      }
+    }
+  }
+
+  function startMode(mode) {
+    gameMode = mode;
+    inSession = true;
+    isPaused = false;
+    scores = { X: 0, O: 0, tie: 0 };
+    updateScoreUI();
+
+    menuScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    hudBar.classList.remove('hidden');
+    gameScreen.classList.remove('hidden');
+
+    initBoard();
+    resetGame();
+
+    if (window.PlayZShell) {
+      window.PlayZShell.setPaused(false);
+      window.PlayZShell.setPauseVisible(true);
+    }
+  }
+
+  function returnToModeMenu() {
+    clearPendingTimeout();
+    inSession = false;
+    isPaused = false;
+    gameActive = false;
+
+    hudBar.classList.add('hidden');
+    gameScreen.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    menuScreen.classList.remove('hidden');
+
+    if (window.PlayZShell) {
+      window.PlayZShell.setPaused(false);
+      window.PlayZShell.setPauseVisible(false);
+    }
+  }
+
+  singlePlayerBtn.addEventListener('click', () => startMode('single'));
+  twoPlayerBtn.addEventListener('click', () => startMode('two'));
+  newRoundBtn.addEventListener('click', resetGame);
+  backBtn.addEventListener('click', returnToModeMenu);
+  resumeBtn.addEventListener('click', () => togglePause(false));
+  pauseRestartBtn.addEventListener('click', () => {
+    togglePause(false);
+    resetGame();
+  });
+  pauseModeBtn.addEventListener('click', returnToModeMenu);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (inSession) {
+        e.preventDefault();
+        togglePause();
+      }
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && inSession && !isPaused) {
+      togglePause(true);
+    }
+  });
+
+  gameScreen.classList.add('hidden');
+
+  if (window.PlayZShell) {
+    window.PlayZShell.setPauseHandler(() => togglePause());
+    window.PlayZShell.setPauseVisible(false);
+  }
+});

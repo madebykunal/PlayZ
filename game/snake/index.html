@@ -3,34 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Classic Snake 🐍</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#181a20">
+    <title>Classic Snake</title>
     <link rel="stylesheet" href="../common/game-shell.css">
     <link rel="stylesheet" href="styles.css">
 </head>
-<body data-game-title="Classic Snake">
-    <div class="playz-game-box" id="snake-box">
-        <div id="score-display">Score: 0</div>
+<body data-game-title="Classic Snake" data-shell="fullscreen">
+    <div class="playz-game-box playz-edge-to-edge" id="snake-box">
+        <div class="hud-bar">
+            <div class="hud-pill" id="score-display">SCORE <span>0</span></div>
+            <div class="hud-pill" id="best-display">BEST <span id="best-score">0</span></div>
+        </div>
+
         <div id="game-container">
             <canvas id="gameCanvas"></canvas>
-            <div id="ui-layer">
-                <div id="start-screen" class="message-box" style="display: flex;"> <h2 class="welcome">Welcome!</h2>
-                    <p>Use Arrow Keys or Tap Controls. Eat 🍎 to grow!</p>
-                    <button id="startButton" class="game-button">Start</button>
-                </div>
-                <div id="game-over-screen" class="message-box">
-                    <h2>Game Over!</h2>
-                    <p>Score: <span id="final-score">0</span></p>
-                    <button id="restartButton" class="game-button">Restart</button>
-                </div>
-            </div>
         </div>
 
         <div id="touch-controls">
-            <div class="empty-cell"></div> <button class="control-button" id="btn-up">▲</button> <div class="empty-cell"></div>
-            <button class="control-button" id="btn-left">◄</button>
-            <button class="control-button" id="btn-down">▼</button>
-            <button class="control-button" id="btn-right">►</button>
+            <div class="empty-cell"></div>
+            <button class="control-button" id="btn-up" type="button" aria-label="Up">▲</button>
+            <div class="empty-cell"></div>
+            <button class="control-button" id="btn-left" type="button" aria-label="Left">◄</button>
+            <button class="control-button" id="btn-down" type="button" aria-label="Down">▼</button>
+            <button class="control-button" id="btn-right" type="button" aria-label="Right">►</button>
+        </div>
+
+        <div id="start-screen" class="overlay-screen">
+            <div class="controls-guide guide-desktop">
+                <span class="guide-item"><span class="guide-key">↑↓←→</span> Move</span>
+                <span class="guide-item"><span class="guide-key">P</span> Pause</span>
+            </div>
+            <div class="controls-guide guide-mobile">
+                <span class="guide-item"><span class="guide-key">✥</span> Swipe / D-Pad</span>
+            </div>
+            <div class="overlay-actions">
+                <button id="startButton" class="overlay-btn" type="button">Start Game</button>
+            </div>
+        </div>
+
+        <div id="pause-screen" class="overlay-screen">
+            <h2>PAUSED</h2>
+            <p>Ready when you are.</p>
+            <div class="overlay-actions">
+                <button id="resumeButton" class="overlay-btn" type="button">Resume</button>
+                <button id="pauseRestartButton" class="overlay-btn secondary" type="button">Restart</button>
+            </div>
+        </div>
+
+        <div id="game-over-screen" class="overlay-screen">
+            <h2>GAME OVER</h2>
+            <p>Score: <span id="final-score">0</span></p>
+            <div class="overlay-actions">
+                <button id="restartButton" class="overlay-btn" type="button">Play Again</button>
+            </div>
         </div>
     </div>
 

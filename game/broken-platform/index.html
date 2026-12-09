@@ -2,58 +2,83 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#181a20">
     <title>Broken Platform</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.58/Tone.js"></script>
     <link rel="stylesheet" href="../common/game-shell.css">
     <link rel="stylesheet" href="styles.css">
 </head>
-<body data-game-title="Broken Platform">
-    <div id="game-container" class="playz-game-box">
-        <div id="start-screen">
-            <h1>Broken Platform</h1>
-            <button class="game-button" id="single-player-btn">Single Player</button>
-            <button class="game-button" id="two-player-btn">Two Player</button>
+<body data-game-title="Broken Platform" data-shell="fullscreen">
+    <div id="game-container" class="playz-game-box playz-edge-to-edge">
+        <div class="hud-bar hidden" id="hud-bar">
+            <div class="hud-pill">MODE <span id="mode-label">1P</span></div>
+            <div class="hud-pill" id="info-pill"><span id="game-info">↑↓←→ Move</span></div>
+            <div class="hud-pill pill-p1">P1 <span id="p1-wins">0</span></div>
+            <div class="hud-pill pill-p2"><span id="p2-label">AI</span> <span id="p2-wins">0</span></div>
         </div>
 
-        <canvas id="gameCanvas"></canvas>
-        <div id="game-info">Use Arrow Keys (P1) and WASD (P2) to move</div>
+        <canvas id="gameCanvas" class="hidden"></canvas>
 
-        <button class="game-button hidden" id="in-game-menu-button">Main Menu</button>
-
-        <div id="game-over-screen" class="hidden">
-            <h2>Game Over!</h2>
-            <p id="winner-info"></p>
-            <button class="game-button" id="game-over-main-menu-button">Main Menu</button>
-        </div>
-
-        <div id="mobile-controls-container">
-            <div id="player1-mobile-controls">
+        <div id="mobile-controls-container" class="hidden">
+            <div id="player1-mobile-controls" class="pad-group">
                 <div class="control-row">
-                    <button class="control-button" data-player="1" data-direction="up">▲</button>
+                    <button class="control-button" data-player="1" data-direction="up" type="button">▲</button>
                 </div>
                 <div class="control-row">
-                    <button class="control-button" data-player="1" data-direction="left">◀</button>
-                    <button class="control-button" data-player="1" data-direction="down">▼</button>
-                    <button class="control-button" data-player="1" data-direction="right">▶</button>
+                    <button class="control-button" data-player="1" data-direction="left" type="button">◀</button>
+                    <button class="control-button" data-player="1" data-direction="down" type="button">▼</button>
+                    <button class="control-button" data-player="1" data-direction="right" type="button">▶</button>
                 </div>
             </div>
-            <div id="player2-mobile-controls" class="hidden"> 
+            <div id="player2-mobile-controls" class="pad-group hidden">
                 <div class="control-row">
-                    <button class="control-button" data-player="2" data-direction="up">▲</button>
+                    <button class="control-button p2-btn" data-player="2" data-direction="up" type="button">▲</button>
                 </div>
                 <div class="control-row">
-                    <button class="control-button" data-player="2" data-direction="left">◀</button>
-                    <button class="control-button" data-player="2" data-direction="down">▼</button>
-                    <button class="control-button" data-player="2" data-direction="right">▶</button>
+                    <button class="control-button p2-btn" data-player="2" data-direction="left" type="button">◀</button>
+                    <button class="control-button p2-btn" data-player="2" data-direction="down" type="button">▼</button>
+                    <button class="control-button p2-btn" data-player="2" data-direction="right" type="button">▶</button>
                 </div>
+            </div>
+        </div>
+
+        <div id="start-screen" class="overlay-screen">
+            <p class="menu-subtitle">Tiles break after you step off. Outlast your rival.</p>
+            <div class="controls-guide guide-desktop">
+                <span class="guide-item"><span class="guide-key">↑ ↓ ← →</span> Move</span>
+                <span class="guide-item"><span class="guide-key">P</span> Pause</span>
+            </div>
+            <div class="controls-guide guide-mobile">
+                <span class="guide-item"><span class="guide-key">▲ ◀ ▼ ▶</span> Tap Pad</span>
+            </div>
+            <div class="overlay-actions">
+                <button class="overlay-btn" id="single-player-btn" type="button">vs AI</button>
+                <button class="overlay-btn secondary" id="two-player-btn" type="button">2 Players</button>
+            </div>
+        </div>
+
+        <div id="pause-screen" class="overlay-screen hidden">
+            <h2>PAUSED</h2>
+            <p>Ready when you are.</p>
+            <div class="overlay-actions">
+                <button class="overlay-btn" id="resume-button" type="button">Resume</button>
+                <button class="overlay-btn secondary" id="pause-restart-button" type="button">Restart</button>
+                <button class="overlay-btn secondary" id="pause-menu-button" type="button">Mode</button>
+            </div>
+        </div>
+
+        <div id="game-over-screen" class="overlay-screen hidden">
+            <h2>ROUND OVER</h2>
+            <p id="winner-info"></p>
+            <div class="overlay-actions">
+                <button class="overlay-btn" id="play-again-button" type="button">Play Again</button>
+                <button class="overlay-btn secondary" id="game-over-main-menu-button" type="button">Mode</button>
             </div>
         </div>
     </div>
 
     <script src="../common/game-shell.js" defer></script>
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
 </body>
 </html>
