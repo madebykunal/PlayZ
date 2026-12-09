@@ -3,471 +3,555 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#333333">
+    <meta name="theme-color" content="#181a20">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>Truck Trunk</title>
+    <title>Trunk-Tunk</title>
     <link rel="stylesheet" href="../common/game-shell.css">
-    
     <style>
-        body {
+        * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            background-color: #181a20;
-            font-family: 'Courier New', monospace;
         }
-        
+
+        body {
+            background-color: var(--playz-bg, #181a20);
+            font-family: var(--playz-font-normal, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
+            letter-spacing: 0.04em;
+            color: #ffffff;
+        }
+
         #game-container {
             position: relative;
-            width: min(94vw, 800px);
-            height: min(75vh, 560px);
-            background-color: #87CEEB;
+            background: linear-gradient(180deg, #1b2845 0%, #3a6073 65%, #5b8fa8 100%) !important;
             overflow: hidden;
-            border: 3px solid #444;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-            box-sizing: border-box;
-            border-radius: 12px;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
         }
-        
+
+        #game-world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform-origin: top left;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        #game-container.is-paused *,
+        #game-container.is-paused .coin,
+        #game-container.is-paused .exhaust-particle,
+        #game-container.is-paused .explosion,
+        #game-container.is-paused .shatter-particle {
+            animation-play-state: paused !important;
+        }
+
         #player {
             position: absolute;
-            width: 70px;
+            width: 68px;
             height: 40px;
             bottom: 100px;
-            left: 100px;
+            left: clamp(32px, 10%, 110px);
             z-index: 10;
-            image-rendering: pixelated;
             transform-origin: center center;
-            transition: transform 0.1s ease;
         }
-        
+
         .car-body {
             position: absolute;
             width: 100%;
             height: 60%;
-            background-color: #f44336;
+            background-color: #ef4444;
             bottom: 0;
-            border: 2px solid #000;
-            box-sizing: border-box;
+            border: 2px solid #0f172a;
+            border-radius: 4px;
         }
-        
+
         .car-top {
             position: absolute;
             width: 60%;
             height: 40%;
-            background-color: #b71c1c;
+            background-color: #b91c1c;
             top: 0;
             left: 20%;
-            border: 2px solid #000;
-            box-sizing: border-box;
+            border: 2px solid #0f172a;
+            border-radius: 3px 3px 0 0;
         }
-        
+
         .car-window {
             position: absolute;
             width: 40%;
             height: 60%;
-            background-color: #bbdefb;
+            background-color: #bae6fd;
             top: 20%;
             left: 30%;
-            border: 2px solid #000;
-            box-sizing: border-box;
+            border: 1.5px solid #0f172a;
         }
-        
+
         .wheel {
             position: absolute;
             width: 14px;
             height: 14px;
-            background-color: #333;
+            background-color: #1e293b;
             border-radius: 50%;
-            border: 2px solid #000;
-            transition: transform 0.3s ease;
+            border: 2px solid #000000;
         }
-        
+
         .wheel.front {
-            bottom: -7px;
+            bottom: -6px;
             right: 10px;
         }
-        
+
         .wheel.back {
-            bottom: -7px;
+            bottom: -6px;
             left: 10px;
         }
-        
+
         .wing {
             position: absolute;
             height: 6px;
-            background-color: #e57373;
-            border: 2px solid #000;
+            background-color: #e8f046;
+            border: 2px solid #0f172a;
             z-index: -1;
             transform-origin: center left;
-            transition: width 0.3s ease;
         }
-        
+
         .wing.top {
-            width: 40px;
+            width: 38px;
             top: 5px;
-            right: -20px;
+            right: -18px;
         }
-        
+
         .wing.bottom {
-            width: 30px;
+            width: 28px;
             bottom: 10px;
-            right: -15px;
+            right: -14px;
         }
-        
+
         .propeller {
             position: absolute;
             width: 8px;
             height: 20px;
-            background-color: #424242;
+            background-color: #334155;
             left: -5px;
-            top: 10px;
+            top: 9px;
             transform-origin: center center;
-            border: 1px solid #000;
+            border: 1px solid #000000;
         }
-        
+
         .exhaust {
             position: absolute;
             width: 20px;
-            height: 3px;
-            background-color: transparent;
+            height: 4px;
             bottom: 10px;
             left: -10px;
             z-index: -1;
         }
-        
+
         .exhaust-particle {
             position: absolute;
             width: 10px;
-            height: 3px;
-            background-color: rgba(255, 165, 0, 0.7);
+            height: 4px;
+            background-color: rgba(232, 240, 70, 0.85);
             border-radius: 2px;
+            animation: exhaustFade 0.35s linear forwards;
         }
-        
+
+        @keyframes exhaustFade {
+            from { transform: translateX(0); opacity: 0.9; }
+            to { transform: translateX(-22px); opacity: 0; }
+        }
+
         .obstacle {
             position: absolute;
             background-color: #795548;
             border: 2px solid #3e2723;
-            box-sizing: border-box;
+            z-index: 4;
         }
-        
+
         .rock {
-            background-color: #757575;
-            border-color: #424242;
+            background-color: #64748b;
+            border-color: #334155;
+            border-radius: 6px;
         }
-        
+
         .cloud-obstacle {
-            background: linear-gradient(45deg, #4a4a4a, #6a6a6a);
-            border-color: #333;
-            border-radius: 5px;
-            box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
+            background: linear-gradient(45deg, #334155, #475569);
+            border-color: #1e293b;
+            border-radius: 8px;
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.45);
         }
-        
+
         .floating-island {
-            position: relative;
+            background: transparent;
+            border: none;
         }
-        
+
         .island-top {
             position: absolute;
             top: 0;
             width: 100%;
-            height: 60%;
-            background-color: #81C784;
+            height: 58%;
+            background-color: #4ade80;
             border-top-left-radius: 10px;
             border-top-right-radius: 10px;
-            border: 2px solid #388E3C;
+            border: 2px solid #15803d;
         }
-        
+
         .island-bottom {
             position: absolute;
             bottom: 0;
             width: 100%;
-            height: 40%;
-            background-color: #795548;
-            border: 2px solid #5D4037;
+            height: 42%;
+            background-color: #78350f;
+            border: 2px solid #451a03;
         }
-        
+
         .tree {
             width: 30px;
-            height: 80px;
+            height: 76px;
+            background: transparent;
+            border: none;
         }
-        
+
         .tree-trunk {
             position: absolute;
-            width: 30%;
-            height: 60%;
-            background-color: #5D4037;
+            width: 32%;
+            height: 58%;
+            background-color: #78350f;
             bottom: 0;
-            left: 35%;
-            border: 2px solid #3E2723;
+            left: 34%;
+            border: 2px solid #451a03;
         }
-        
+
         .tree-leaves {
             position: absolute;
             width: 100%;
-            height: 50%;
-            background-color: #2E7D32;
+            height: 52%;
+            background-color: #22c55e;
             top: 0;
-            border: 2px solid #1B5E20;
+            border: 2px solid #15803d;
+            border-radius: 4px;
         }
-        
+
         .coin {
             position: absolute;
-            width: 20px;
-            height: 20px;
-            background-color: #FFD700;
-            border: 2px solid #FFC107;
+            width: 22px;
+            height: 22px;
+            background-color: #e8f046;
+            border: 2px solid #eab308;
             border-radius: 50%;
             z-index: 5;
-            animation: rotate 2s infinite linear;
+            animation: rotateCoin 1.6s infinite linear;
         }
-        
-        @keyframes rotate {
-            0% { transform: rotateY(0deg); }
-            50% { transform: rotateY(90deg); width: 5px; }
-            100% { transform: rotateY(0deg); }
+
+        @keyframes rotateCoin {
+            0% { transform: scaleX(1); }
+            50% { transform: scaleX(0.3); }
+            100% { transform: scaleX(1); }
         }
-        
+
         .fuel {
             position: absolute;
-            width: 25px;
-            height: 25px;
+            width: 24px;
+            height: 24px;
             z-index: 5;
         }
-        
+
         .fuel-can {
             position: absolute;
             width: 100%;
             height: 80%;
-            background-color: #F44336;
-            border: 2px solid #B71C1C;
+            background-color: #ef4444;
+            border: 2px solid #7f1d1d;
+            border-radius: 3px;
             top: 20%;
         }
-        
+
         .fuel-top {
             position: absolute;
-            width: 30%;
-            height: 20%;
-            background-color: #BDBDBD;
-            border: 2px solid #757575;
-            left: 35%;
+            width: 34%;
+            height: 22%;
+            background-color: #cbd5e1;
+            border: 1.5px solid #475569;
+            left: 33%;
             top: 0;
         }
-        
+
         #ground {
             position: absolute;
             width: 100%;
-            height: 100px;
+            height: 80px;
             bottom: 0;
-            background-color: #795548;
+            background-color: #3b281c;
+            border-top: 4px solid #22c55e;
             z-index: 1;
         }
-        
-        .ground-line {
-            position: absolute;
-            width: 100%;
-            height: 2px;
-            background-color: #5D4037;
-        }
-        
+
         .ground-texture {
             position: absolute;
-            width: 50px;
-            height: 20px;
-            background-color: #6D4C41;
-            border: 1px solid #5D4037;
+            width: 44px;
+            height: 14px;
+            background-color: #4d3527;
+            border-radius: 3px;
         }
-        
+
         #sky {
             position: absolute;
             width: 100%;
             height: 100%;
             z-index: 0;
         }
-        
+
         .cloud {
             position: absolute;
-            background-color: rgba(255, 255, 255, 0.3);
-            border: 2px solid rgba(200, 200, 200, 0.3);
-            height: 30px;
+            background-color: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            height: 28px;
             border-radius: 15px;
         }
-        
-        #score-display {
+
+        .hud-bar {
             position: absolute;
-            top: 20px;
-            left: 20px;
-            font-size: 24px;
-            color: white;
+            top: 18px;
+            left: 165px;
+            right: 165px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
             z-index: 20;
-            background-color: rgba(0, 0, 0, 0.5);
-            padding: 10px;
-            border-radius: 5px;
+            pointer-events: none;
         }
-        
-        #fuel-display {
-            position: absolute;
-            top: 70px;
-            left: 20px;
-            font-size: 18px;
-            color: white;
-            z-index: 20;
-            background-color: rgba(0, 0, 0, 0.5);
-            padding: 10px;
-            border-radius: 5px;
+
+        .hud-pill {
+            font-size: clamp(12px, 1.8vw, 14px);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #ffffff;
+            background-color: rgba(14, 16, 22, 0.84);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            padding: 9px 15px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
         }
-        
+
+        .hud-pill span {
+            color: var(--playz-primary, #e8f046);
+        }
+
         #fuel-bar {
-            width: 150px;
-            height: 15px;
-            background-color: #555;
-            margin-top: 5px;
-            border-radius: 3px;
+            width: 100px;
+            height: 10px;
+            background-color: #1e293b;
+            border-radius: 999px;
             overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
         }
-        
+
         #fuel-level {
             width: 100%;
             height: 100%;
-            background-color: #4CAF50;
-            transition: width 0.3s ease;
+            background-color: #2ecc71;
+            transition: width 0.15s linear;
         }
-        
-        #altitude-display {
+
+        .overlay-screen {
             position: absolute;
-            top: 130px;
-            left: 20px;
-            font-size: 18px;
-            color: white;
-            z-index: 20;
-            background-color: rgba(0, 0, 0, 0.5);
-            padding: 10px;
-            border-radius: 5px;
-        }
-        
-        #game-over {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.7);
-            color: white;
+            inset: 0;
+            background-color: rgba(12, 14, 18, 0.86);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #ffffff;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            gap: 20px;
             z-index: 100;
+            padding: 24px;
+            text-align: center;
+        }
+
+        #game-over,
+        #pause-screen {
             display: none;
         }
-        
-        #game-over h1 {
-            font-size: 48px;
-            margin-bottom: 20px;
+
+        .overlay-screen h2 {
+            font-size: clamp(28px, 5vw, 44px);
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: var(--playz-primary, #e8f046);
+            text-shadow: 0 0 18px rgba(232, 240, 70, 0.35);
         }
-        
-        #game-over button {
-            padding: 10px 20px;
-            font-size: 24px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            cursor: pointer;
-            font-family: 'Courier New', monospace;
+
+        #game-over h2 {
+            color: #ff4d5a;
+            text-shadow: 0 0 18px rgba(255, 77, 90, 0.35);
         }
-        
-        #start-screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.7);
-            color: white;
+
+        .overlay-screen p {
+            font-size: clamp(14px, 2.4vw, 17px);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            color: #d0d7e3;
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        .controls-guide {
             display: flex;
-            flex-direction: column;
-            justify-content: center;
+            flex-wrap: wrap;
             align-items: center;
-            z-index: 100;
+            justify-content: center;
+            gap: 12px;
         }
-        
-        #start-screen h1 {
-            font-size: 36px;
-            margin-bottom: 20px;
-            text-align: center;
+
+        .guide-mobile {
+            display: none;
         }
-        
-        #start-screen p {
-            font-size: 18px;
-            margin-bottom: 30px;
-            text-align: center;
-            max-width: 80%;
+
+        .guide-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            color: #e2e8f0;
         }
-        
-        #start-screen button {
-            padding: 10px 20px;
-            font-size: 24px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
+
+        .guide-key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 8px;
+            border-radius: 7px;
+            background: rgba(232, 240, 70, 0.14);
+            border: 1px solid rgba(232, 240, 70, 0.45);
+            color: var(--playz-primary, #e8f046);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
+
+        .overlay-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 2px;
+        }
+
+        .overlay-btn {
+            padding: 14px 32px;
+            font-family: inherit;
+            font-size: clamp(15px, 2.4vw, 17px);
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            background-color: var(--playz-primary, #e8f046);
+            color: #101218;
+            border: 2px solid var(--playz-primary, #e8f046);
+            border-radius: 12px;
             cursor: pointer;
-            font-family: 'Courier New', monospace;
+            box-shadow: 0 5px 0 #a3ab1e;
+            transition: background-color 0.18s ease, transform 0.1s ease, box-shadow 0.18s ease;
+        }
+
+        .overlay-btn:hover {
+            background-color: #f4fa66;
+            box-shadow: 0 5px 0 #a3ab1e, 0 0 22px rgba(232, 240, 70, 0.35);
+        }
+
+        .overlay-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #a3ab1e;
+        }
+
+        .overlay-btn.secondary {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+        }
+
+        .overlay-btn.secondary:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+            border-color: var(--playz-primary, #e8f046);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
         }
 
         .gun {
             position: absolute;
-            width: 20px;
+            width: 18px;
             height: 6px;
-            background-color: #333;
+            background-color: #334155;
             right: -10px;
-            top: 15px;
-            border: 1px solid #000;
+            top: 14px;
+            border: 1px solid #000000;
             z-index: 5;
         }
 
         .bullet {
             position: absolute;
-            width: 8px;
+            width: 12px;
             height: 4px;
-            background-color: #ff0;
+            background-color: #e8f046;
             border-radius: 2px;
             z-index: 4;
-            box-shadow: 0 0 5px #ff0;
+            box-shadow: 0 0 8px #e8f046;
         }
 
         .explosion {
             position: absolute;
-            width: 50px;
-            height: 50px;
-            animation: explode 0.5s forwards;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            animation: explode 0.4s forwards;
             z-index: 6;
+            pointer-events: none;
         }
 
         @keyframes explode {
-            0% { 
-                transform: scale(0.1); 
-                background-color: #ff6600;
+            0% {
+                transform: translate(-50%, -50%) scale(0.2);
+                background-color: #f97316;
                 opacity: 1;
             }
-            50% { 
-                background-color: #ff3300;
-            }
-            100% { 
-                transform: scale(2); 
-                background-color: #ff0000;
+            100% {
+                transform: translate(-50%, -50%) scale(1.8);
+                background-color: #ef4444;
                 opacity: 0;
             }
         }
 
         .shatter-particle {
             position: absolute;
-            width: 8px;
-            height: 8px;
-            background-color: #4a4a4a;
-            border: 1px solid #333;
+            width: 7px;
+            height: 7px;
+            background-color: #64748b;
+            border: 1px solid #1e293b;
             transform-origin: center;
             z-index: 6;
-            animation: shatter 0.5s forwards;
+            animation: shatter 0.45s forwards;
+            pointer-events: none;
         }
 
         @keyframes shatter {
@@ -480,176 +564,203 @@
                 opacity: 0;
             }
         }
+
         .mobile-controls {
             position: absolute;
-            bottom: 20px;
-            right: 20px;
+            bottom: 18px;
+            right: 18px;
             display: none;
+            gap: 12px;
             z-index: 50;
         }
-        
+
         .mobile-controls button {
-            width: 60px;
-            height: 60px;
-            margin: 5px;
+            width: 68px;
+            height: 68px;
             border-radius: 50%;
-            border: none;
-            background-color: rgba(0, 0, 0, 0.5);
-            color: white;
-            font-weight: bold;
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
         }
-        
+
         #shoot-btn {
-            background-color: rgba(255, 0, 0, 0.5);
+            background-color: rgba(239, 68, 68, 0.85);
         }
-        
+
         #boost-btn {
-            background-color: rgba(0, 0, 255, 0.5);
+            background-color: rgba(56, 189, 248, 0.85);
         }
-        
+
+        @media (hover: none) and (pointer: coarse), (max-width: 768px) {
+            .guide-desktop {
+                display: none;
+            }
+
+            .guide-mobile {
+                display: flex;
+            }
+        }
+
         @media (max-width: 768px) {
             .mobile-controls {
                 display: flex;
             }
-            
-            #game-container {
-                height: 100vh;
-                border-width: 5px;
+
+            .hud-bar {
+                top: 66px;
+                left: 12px;
+                right: 12px;
+                gap: 8px;
             }
-            
-            #score-display,
-            #fuel-display,
-            #altitude-display {
-                font-size: 14px;
-                padding: 5px;
+
+            .hud-pill {
+                font-size: 12px;
+                padding: 7px 11px;
+                letter-spacing: 0.06em;
             }
-            
+
             #fuel-bar {
-                width: 100px;
+                width: 66px;
             }
-            
-            #start-screen h1 {
-                font-size: 24px;
+
+            #ground {
+                height: 62px;
             }
-            
-            #start-screen p {
-                font-size: 14px;
-            }
-            
-            #start-screen button,
-            #game-over button {
-                font-size: 18px;
-            }
-            
-            .back-button {
-                bottom: 10px;
-                left: 10px;
-                padding: 5px 10px;
-            }
-        }
-        /* Prevent unwanted touch actions on game container */
-        #game-container {
-            touch-action: none;
-            -webkit-touch-callout: none;
-            -webkit-user-select: none;
-            -khtml-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
         }
     </style>
 </head>
-<body data-game-title="Trunk-Tunk">
-    <div id="game-container" class="playz-game-box">
-        <div id="sky"></div>
-        <div id="ground"></div>
-        <div id="player">
-            <div class="car-body"></div>
-            <div class="car-top">
-                <div class="car-window"></div>
-            </div>
-            <div class="wheel front"></div>
-            <div class="wheel back"></div>
-            <div class="wing top"></div>
-            <div class="wing bottom"></div>
-            <div class="propeller"></div>
-            <div class="exhaust"></div>
-            <div class="gun"></div>
-        </div>
-        <div id="score-display">Score: 0</div>
-        <div id="fuel-display">
-            Fuel:
-            <div id="fuel-bar">
-                <div id="fuel-level"></div>
+<body data-game-title="Trunk-Tunk" data-shell="fullscreen">
+    <div id="game-container" class="playz-game-box playz-edge-to-edge">
+        <div id="game-world">
+            <div id="sky"></div>
+            <div id="ground"></div>
+            <div id="player">
+                <div class="car-body"></div>
+                <div class="car-top">
+                    <div class="car-window"></div>
+                </div>
+                <div class="wheel front"></div>
+                <div class="wheel back"></div>
+                <div class="wing top"></div>
+                <div class="wing bottom"></div>
+                <div class="propeller"></div>
+                <div class="exhaust"></div>
+                <div class="gun"></div>
             </div>
         </div>
-        <div id="altitude-display">Altitude: 0 m</div>
-        <div id="game-over">
-            <h1>GAME OVER</h1>
-            <button id="restart-button">Play Again</button>
+
+        <div class="hud-bar">
+            <div class="hud-pill" id="score-display">SCORE <span id="score-val">0</span></div>
+            <div class="hud-pill" id="fuel-display">
+                FUEL
+                <div id="fuel-bar"><div id="fuel-level"></div></div>
+            </div>
+            <div class="hud-pill" id="altitude-display">ALT <span id="alt-val">0m</span></div>
         </div>
-        <div id="start-screen">
-            <h1>Truck Trunk</h1>
-            <p>On desktop: Use UP/DOWN arrows or W/S keys to control altitude. Press SPACE to shoot and SHIFT for boost.</p>
-            <p>On mobile: Touch and drag to control altitude. Use SHOOT and BOOST buttons.</p>
-            <p>Collect coins and fuel while avoiding obstacles!</p>
-            <button id="start-button">Start Game</button>
+
+        <div id="pause-screen" class="overlay-screen">
+            <h2>PAUSED</h2>
+            <p>Ready when you are.</p>
+            <div class="overlay-actions">
+                <button id="resume-button" class="overlay-btn" type="button">Resume</button>
+                <button id="pause-restart-button" class="overlay-btn secondary" type="button">Restart</button>
+            </div>
+        </div>
+
+        <div id="game-over" class="overlay-screen">
+            <h2>GAME OVER</h2>
+            <p>Final Score: <span id="final-score-val">0</span></p>
+            <div class="overlay-actions">
+                <button id="restart-button" class="overlay-btn" type="button">Play Again</button>
+            </div>
+        </div>
+
+        <div id="start-screen" class="overlay-screen">
+            <div class="controls-guide guide-desktop">
+                <span class="guide-item"><span class="guide-key">↑ ↓</span> Steer</span>
+                <span class="guide-item"><span class="guide-key">␣</span> Shoot</span>
+                <span class="guide-item"><span class="guide-key">⇧</span> Boost</span>
+            </div>
+            <div class="controls-guide guide-mobile">
+                <span class="guide-item"><span class="guide-key">↕</span> Steer</span>
+                <span class="guide-item"><span class="guide-key">◎</span> Fire</span>
+                <span class="guide-item"><span class="guide-key">»</span> Boost</span>
+            </div>
+            <div class="overlay-actions">
+                <button id="start-button" class="overlay-btn" type="button">Start Game</button>
+            </div>
         </div>
     </div>
 
+    <script src="../common/game-shell.js" defer></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             const gameContainer = document.getElementById('game-container');
+            const gameWorld = document.getElementById('game-world');
             const player = document.getElementById('player');
             const ground = document.getElementById('ground');
             const sky = document.getElementById('sky');
-            const scoreDisplay = document.getElementById('score-display');
-            const fuelDisplay = document.getElementById('fuel-display');
+            const scoreVal = document.getElementById('score-val');
+            const finalScoreVal = document.getElementById('final-score-val');
             const fuelLevel = document.getElementById('fuel-level');
-            const altitudeDisplay = document.getElementById('altitude-display');
+            const altVal = document.getElementById('alt-val');
             const gameOverScreen = document.getElementById('game-over');
             const restartButton = document.getElementById('restart-button');
             const startScreen = document.getElementById('start-screen');
             const startButton = document.getElementById('start-button');
+            const pauseScreen = document.getElementById('pause-screen');
+            const resumeButton = document.getElementById('resume-button');
+            const pauseRestartButton = document.getElementById('pause-restart-button');
             const propeller = document.querySelector('.propeller');
             const exhaust = document.querySelector('.exhaust');
             const wheelFront = document.querySelector('.wheel.front');
             const wheelBack = document.querySelector('.wheel.back');
             const wingTop = document.querySelector('.wing.top');
             const wingBottom = document.querySelector('.wing.bottom');
-            
-            let gameSpeed = 5;
-            let maxGameSpeed = 12;
+
+            let audioCtx = null;
+            let worldScale = 1;
+            let gameSpeed = 4.8;
+            let maxGameSpeed = 10.5;
             let score = 0;
             let fuel = 100;
-            let maxFuel = 100;
+            const maxFuel = 100;
             let fuelConsumption = 0.1;
-            let obstacleInterval = 1500;
+            let obstacleInterval = 1450;
             let lastObstacleTime = 0;
-            let coinInterval = 2000;
+            let coinInterval = 1900;
             let lastCoinTime = 0;
-            let fuelCanInterval = 5000;
+            let fuelCanInterval = 4800;
             let lastFuelCanTime = 0;
-            let cloudInterval = 5000;
+            let cloudInterval = 3600;
             let lastCloudTime = 0;
-            let playerY = player.offsetTop;
-            let playerHeight = player.offsetHeight;
-            let groundHeight = ground.offsetHeight;
-            let gameHeight = gameContainer.offsetHeight;
+
+            let gameWidth = gameWorld.clientWidth || window.innerWidth;
+            let gameHeight = gameWorld.clientHeight || window.innerHeight;
+            let groundHeight = ground.offsetHeight || 80;
+            let playerHeight = player.offsetHeight || 40;
+            let playerY = gameHeight - groundHeight - 150;
+
             let isGameOver = false;
             let isGameStarted = false;
-            let gameLoopId;
+            let isPaused = false;
+            let gameLoopId = null;
             let propellerAngle = 0;
             let exhaustTimer = 0;
             let altitude = 0;
-            let gravity = 0.2;
+            const gravity = 0.2;
             let lift = 0;
             let verticalSpeed = 0;
-            let maxVerticalSpeed = 5;
+            const maxVerticalSpeed = 5;
             let boostActive = false;
-            
+            let lastGroundWidth = 0;
+
             const controls = {
                 up: false,
                 down: false,
@@ -657,22 +768,144 @@
                 shoot: false
             };
 
+            let obstacles = [];
+            let coins = [];
+            let fuelCans = [];
+            let clouds = [];
             let bullets = [];
             let canShoot = true;
-            const shootDelay = 500; // 0.5 seconds between shots
-            
-            // Key event listeners
-            document.addEventListener('keydown', function(e) {
-                if (!isGameStarted) return;
-                
-                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            const shootDelay = 380;
+
+            function applyWorldScale() {
+                const vw = gameContainer.clientWidth || window.innerWidth;
+                const vh = gameContainer.clientHeight || window.innerHeight;
+                if (vw > 768) {
+                    worldScale = Math.min(1.75, Math.max(1.32, Math.min(vw / 960, vh / 520)));
+                } else {
+                    worldScale = 1;
+                }
+                if (worldScale === 1) {
+                    gameWorld.style.width = '100%';
+                    gameWorld.style.height = '100%';
+                    gameWorld.style.transform = 'none';
+                } else {
+                    gameWorld.style.width = `${vw / worldScale}px`;
+                    gameWorld.style.height = `${vh / worldScale}px`;
+                    gameWorld.style.transform = `scale(${worldScale})`;
+                }
+            }
+
+            function getMinPlayerY() {
+                const topClearance = window.innerWidth <= 768 ? 114 : 74;
+                return Math.round(topClearance / worldScale);
+            }
+
+            function clearHeldControls() {
+                controls.up = false;
+                controls.down = false;
+                controls.boost = false;
+                controls.shoot = false;
+            }
+
+            function setPausedState(nextPaused) {
+                if (!isGameStarted || isGameOver) return;
+                isPaused = !!nextPaused;
+                gameContainer.classList.toggle('is-paused', isPaused);
+                pauseScreen.style.display = isPaused ? 'flex' : 'none';
+                if (window.PlayZShell) {
+                    window.PlayZShell.setPaused(isPaused);
+                }
+                if (isPaused) {
+                    clearHeldControls();
+                    if (gameLoopId) {
+                        cancelAnimationFrame(gameLoopId);
+                        gameLoopId = null;
+                    }
+                } else {
+                    const now = performance.now();
+                    lastObstacleTime = now;
+                    lastCoinTime = now;
+                    lastFuelCanTime = now;
+                    lastCloudTime = now;
+                    startGameLoop();
+                }
+            }
+
+            function togglePause() {
+                if (!isGameStarted || isGameOver) return;
+                setPausedState(!isPaused);
+            }
+
+            if (window.PlayZShell) {
+                window.PlayZShell.setPauseHandler(togglePause);
+            }
+            document.addEventListener('playz:pause-toggle', togglePause);
+
+            function playSynth(type) {
+                try {
+                    if (!audioCtx) {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioContext) return;
+                        audioCtx = new AudioContext();
+                    }
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const now = audioCtx.currentTime;
+
+                    if (type === 'shoot') {
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(640, now);
+                        osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.09);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.09);
+                    } else if (type === 'explosion') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(150, now);
+                        osc.frequency.exponentialRampToValueAtTime(45, now + 0.2);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.22);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.22);
+                    } else if (type === 'coin') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(780, now);
+                        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.09);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.1);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.1);
+                    }
+                } catch (e) {}
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+                    if (isGameStarted && !isGameOver) {
+                        e.preventDefault();
+                        togglePause();
+                    }
+                    return;
+                }
+                if (!isGameStarted || isGameOver || isPaused) return;
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
                     controls.up = true;
                 }
-                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
                     controls.down = true;
                 }
                 if (e.key === ' ') {
-                    e.preventDefault(); // Prevent page scrolling
+                    e.preventDefault();
                     controls.shoot = true;
                     shoot();
                 }
@@ -680,699 +913,558 @@
                     controls.boost = true;
                 }
             });
-            
-            document.addEventListener('keyup', function(e) {
-                if (!isGameStarted) return;
-                
-                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-                    controls.up = false;
-                }
-                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-                    controls.down = false;
-                }
-                if (e.key === ' ') {
-                    controls.shoot = false;
-                }
-                if (e.key === 'Shift') {
-                    controls.boost = false;
-                }
+
+            document.addEventListener('keyup', function (e) {
+                if (e.key === 'ArrowUp') controls.up = false;
+                if (e.key === 'ArrowDown') controls.down = false;
+                if (e.key === ' ') controls.shoot = false;
+                if (e.key === 'Shift') controls.boost = false;
             });
-            
-            // Initialize ground texture
+
             function initGround() {
-                const lineCount = 3;
-                for (let i = 0; i < lineCount; i++) {
-                    const line = document.createElement('div');
-                    line.className = 'ground-line';
-                    line.style.top = (i * groundHeight / lineCount) + 'px';
-                    ground.appendChild(line);
-                }
-                
-                for (let i = 0; i < 20; i++) {
+                const targetWidth = Math.max(gameWidth, (gameContainer.clientWidth || window.innerWidth) / worldScale);
+                if (Math.abs(targetWidth - lastGroundWidth) < 40 && ground.childElementCount > 0) return;
+                lastGroundWidth = targetWidth;
+                ground.innerHTML = '';
+                const count = Math.ceil(targetWidth / 54) + 2;
+                for (let i = 0; i < count; i++) {
                     const texture = document.createElement('div');
                     texture.className = 'ground-texture';
-                    texture.style.left = (i * 50) + 'px';
-                    texture.style.top = (Math.random() * 60) + 'px';
+                    texture.style.left = `${i * 54}px`;
+                    texture.style.top = `${10 + Math.random() * Math.max(20, groundHeight - 32)}px`;
                     ground.appendChild(texture);
                 }
             }
-            
-            // Initialize sky with clouds
+
             function createCloud() {
                 const cloud = document.createElement('div');
                 cloud.className = 'cloud';
-                const width = Math.random() * 150 + 100;
-                cloud.style.width = width + 'px';
-                cloud.style.top = Math.random() * 200 + 'px';
-                cloud.style.right = '-' + width + 'px';
+                const width = Math.random() * 120 + 80;
+                cloud.style.width = `${width}px`;
+                cloud.style.top = `${getMinPlayerY() + Math.random() * Math.max(80, gameHeight * 0.42)}px`;
+                cloud.style.right = `-${width}px`;
                 sky.appendChild(cloud);
-                
                 return cloud;
             }
-            
-            // Create obstacles
+
             function createObstacle() {
-                // Different obstacle types based on altitude
-                const types = altitude < 150 ? ['rock', 'tree'] : 
-                             altitude < 300 ? ['cloud-obstacle', 'floating-island'] : 
-                             ['cloud-obstacle'];
-                             
+                const types = altitude < 120 ? ['rock', 'tree'] : altitude < 240 ? ['cloud-obstacle', 'floating-island'] : ['cloud-obstacle'];
                 const type = types[Math.floor(Math.random() * types.length)];
-                
                 const obstacle = document.createElement('div');
-                obstacle.className = 'obstacle ' + type;
-                
-                // Obstacle position depends on type and altitude
-                let obstacleY;
-                
+                obstacle.className = `obstacle ${type}`;
+
+                let obstacleY = groundHeight;
+                const topPad = getMinPlayerY() + 20;
+                const flyableMax = Math.max(120, gameHeight - groundHeight - topPad);
+
                 if (type === 'rock') {
-                    const size = Math.random() * 30 + 30;
-                    obstacle.style.width = size + 'px';
-                    obstacle.style.height = size + 'px';
-                    obstacleY = gameHeight - groundHeight - size / 2;
+                    const size = Math.random() * 24 + 26;
+                    obstacle.style.width = `${size}px`;
+                    obstacle.style.height = `${size}px`;
+                    obstacleY = groundHeight;
                 } else if (type === 'tree') {
-                    obstacle.style.width = '30px';
-                    obstacle.style.height = '80px';
-                    obstacleY = gameHeight - groundHeight - 10;
-                    
+                    obstacle.style.width = '28px';
+                    obstacle.style.height = '72px';
+                    obstacleY = groundHeight;
                     const trunk = document.createElement('div');
                     trunk.className = 'tree-trunk';
                     obstacle.appendChild(trunk);
-                    
                     const leaves = document.createElement('div');
                     leaves.className = 'tree-leaves';
                     obstacle.appendChild(leaves);
                 } else if (type === 'cloud-obstacle') {
-                    const width = Math.random() * 80 + 70;
-                    const height = Math.random() * 40 + 30;
-                    obstacle.style.width = width + 'px';
-                    obstacle.style.height = height + 'px';
-                    obstacleY = Math.random() * (gameHeight - groundHeight - 200) + 50;
-                } else if (type === 'floating-island') {
-                    const width = Math.random() * 100 + 80;
-                    const height = Math.random() * 40 + 60;
-                    obstacle.style.width = width + 'px';
-                    obstacle.style.height = height + 'px';
-                    obstacleY = Math.random() * (gameHeight - groundHeight - 300) + 150;
-                    
+                    const width = Math.random() * 64 + 62;
+                    const height = Math.random() * 32 + 26;
+                    obstacle.style.width = `${width}px`;
+                    obstacle.style.height = `${height}px`;
+                    obstacleY = groundHeight + 60 + Math.random() * Math.max(40, flyableMax - 60);
+                } else {
+                    const width = Math.random() * 76 + 68;
+                    const height = Math.random() * 30 + 48;
+                    obstacle.style.width = `${width}px`;
+                    obstacle.style.height = `${height}px`;
+                    obstacleY = groundHeight + 80 + Math.random() * Math.max(40, flyableMax - 90);
                     const islandTop = document.createElement('div');
                     islandTop.className = 'island-top';
                     obstacle.appendChild(islandTop);
-                    
                     const islandBottom = document.createElement('div');
                     islandBottom.className = 'island-bottom';
                     obstacle.appendChild(islandBottom);
                 }
-                
-                obstacle.style.bottom = obstacleY + 'px';
-                obstacle.style.right = '-100px';
-                gameContainer.appendChild(obstacle);
-                
+
+                obstacle.style.bottom = `${obstacleY}px`;
+                obstacle.style.right = '-110px';
+                gameWorld.appendChild(obstacle);
                 return obstacle;
             }
-            
-            // Create coins
+
             function createCoin() {
                 const coin = document.createElement('div');
                 coin.className = 'coin';
-                coin.style.right = '-20px';
-                
-                // Position coin at a random height based on current altitude range
-                const minHeight = Math.max(groundHeight, altitude - 200);
-                const maxHeight = Math.min(gameHeight - 50, altitude + 200);
-                const randomHeight = Math.random() * (maxHeight - minHeight) + minHeight;
-                coin.style.bottom = randomHeight + 'px';
-                
-                gameContainer.appendChild(coin);
-                
+                coin.style.right = '-24px';
+                const minB = groundHeight + 25;
+                const maxB = Math.max(minB + 40, gameHeight - getMinPlayerY() - 25);
+                coin.style.bottom = `${minB + Math.random() * (maxB - minB)}px`;
+                gameWorld.appendChild(coin);
                 return coin;
             }
-            
-            // Create fuel cans
+
             function createFuelCan() {
                 const fuelCan = document.createElement('div');
                 fuelCan.className = 'fuel';
-                fuelCan.style.right = '-25px';
-                
-                // Add fuel can parts
+                fuelCan.style.right = '-28px';
                 const fuelCanBody = document.createElement('div');
                 fuelCanBody.className = 'fuel-can';
                 fuelCan.appendChild(fuelCanBody);
-                
                 const fuelCanTop = document.createElement('div');
                 fuelCanTop.className = 'fuel-top';
                 fuelCan.appendChild(fuelCanTop);
-                
-                // Position fuel can at a random height
-                const minHeight = Math.max(groundHeight, altitude - 200);
-                const maxHeight = Math.min(gameHeight - 50, altitude + 200);
-                const randomHeight = Math.random() * (maxHeight - minHeight) + minHeight;
-                fuelCan.style.bottom = randomHeight + 'px';
-                
-                gameContainer.appendChild(fuelCan);
-                
+
+                const minB = groundHeight + 30;
+                const maxB = Math.max(minB + 40, gameHeight - getMinPlayerY() - 30);
+                fuelCan.style.bottom = `${minB + Math.random() * (maxB - minB)}px`;
+                gameWorld.appendChild(fuelCan);
                 return fuelCan;
             }
-            
-            // Create exhaust particles
+
             function createExhaustParticle() {
                 const particle = document.createElement('div');
                 particle.className = 'exhaust-particle';
-                particle.style.left = '0px';
-                particle.style.opacity = '0.8';
-                
                 exhaust.appendChild(particle);
-                
-                return particle;
+                setTimeout(() => particle.remove(), 360);
             }
 
             function shoot() {
-                if (!canShoot) return;
-                
+                if (!canShoot || !isGameStarted || isGameOver || isPaused) return;
                 canShoot = false;
-                setTimeout(() => canShoot = true, shootDelay);
+                setTimeout(() => {
+                    canShoot = true;
+                }, shootDelay);
 
                 const bullet = document.createElement('div');
                 bullet.className = 'bullet';
-                const playerRect = player.getBoundingClientRect();
-                bullet.style.top = (playerY + 15) + 'px';
-                bullet.style.left = (playerRect.right - gameContainer.offsetLeft) + 'px';
-                gameContainer.appendChild(bullet);
+                bullet.style.top = `${playerY + 15}px`;
+                bullet.style.left = `${player.offsetLeft + player.offsetWidth}px`;
+                gameWorld.appendChild(bullet);
                 bullets.push(bullet);
-
-                // Play shoot sound
-                const shootSound = new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU' + Array(300).join('A'));
-                shootSound.volume = 0.1;
-                shootSound.play();
+                playSynth('shoot');
             }
 
             function createExplosion(x, y) {
                 const explosion = document.createElement('div');
                 explosion.className = 'explosion';
-                explosion.style.left = x + 'px';
-                explosion.style.top = y + 'px';
-                gameContainer.appendChild(explosion);
-                
-                // Play explosion sound
-                const explosionSound = new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU' + Array(1000).join('B'));
-                explosionSound.volume = 0.2;
-                explosionSound.play();
-
-                setTimeout(() => explosion.remove(), 500);
+                explosion.style.left = `${x}px`;
+                explosion.style.top = `${y}px`;
+                gameWorld.appendChild(explosion);
+                playSynth('explosion');
+                setTimeout(() => explosion.remove(), 420);
             }
 
             function createShatterEffect(obstacle) {
                 const rect = obstacle.getBoundingClientRect();
-                const containerRect = gameContainer.getBoundingClientRect();
-                const x = rect.left - containerRect.left;
-                const y = rect.top - containerRect.top;
-                
-                // Create multiple shatter particles
-                for (let i = 0; i < 8; i++) {
+                const worldRect = gameWorld.getBoundingClientRect();
+                const x = (rect.left - worldRect.left + rect.width / 2) / worldScale;
+                const y = (rect.top - worldRect.top + rect.height / 2) / worldScale;
+
+                for (let i = 0; i < 7; i++) {
                     const particle = document.createElement('div');
                     particle.className = 'shatter-particle';
-                    particle.style.left = x + rect.width/2 + 'px';
-                    particle.style.top = y + rect.height/2 + 'px';
-                    
-                    // Random direction for each particle
-                    const angle = (Math.random() * 360) * (Math.PI/180);
-                    const distance = 50 + Math.random() * 50;
-                    const tx = Math.cos(angle) * distance;
-                    const ty = Math.sin(angle) * distance;
-                    const rot = Math.random() * 360;
-                    
-                    particle.style.setProperty('--tx', `${tx}px`);
-                    particle.style.setProperty('--ty', `${ty}px`);
-                    particle.style.setProperty('--rot', `${rot}deg`);
-                    
-                    gameContainer.appendChild(particle);
-                    
-                    // Remove particle after animation
-                    setTimeout(() => particle.remove(), 500);
+                    particle.style.left = `${x}px`;
+                    particle.style.top = `${y}px`;
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = 36 + Math.random() * 44;
+                    particle.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+                    particle.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+                    particle.style.setProperty('--rot', `${Math.random() * 360}deg`);
+                    gameWorld.appendChild(particle);
+                    setTimeout(() => particle.remove(), 460);
                 }
-                
-                // Create explosion effect
-                createExplosion(x + rect.width/2, y + rect.height/2);
+                createExplosion(x, y);
             }
-            
-            // Mobile touch controls
+
             let touchStartY = 0;
-            
-            gameContainer.addEventListener('touchstart', function(e) {
-                if (!isGameStarted) return;
-                e.preventDefault();
+            gameContainer.addEventListener('touchstart', function (e) {
+                if (!isGameStarted || isGameOver || isPaused) return;
+                if (e.target.closest('button, a')) return;
                 touchStartY = e.touches[0].clientY;
-            });
-            
-            gameContainer.addEventListener('touchmove', function(e) {
-                if (!isGameStarted) return;
+            }, { passive: true });
+
+            gameContainer.addEventListener('touchmove', function (e) {
+                if (!isGameStarted || isGameOver || isPaused) return;
+                if (e.target.closest('button, a')) return;
                 e.preventDefault();
                 const touchY = e.touches[0].clientY;
-                const touchRect = gameContainer.getBoundingClientRect();
-                const touchOffset = touchY - touchRect.top;
-                
-                // Clear previous controls
-                controls.up = false;
-                controls.down = false;
-                
-                // Determine direction based on touch position
-                if (touchY < touchStartY - 20) {
-                    controls.up = true;
-                } else if (touchY > touchStartY + 20) {
-                    controls.down = true;
-                }
-            });
-            
-            gameContainer.addEventListener('touchend', function(e) {
-                if (!isGameStarted) return;
-                e.preventDefault();
+                controls.up = touchY < touchStartY - 12;
+                controls.down = touchY > touchStartY + 12;
+            }, { passive: false });
+
+            gameContainer.addEventListener('touchend', function (e) {
+                if (e.target.closest('button, a')) return;
                 controls.up = false;
                 controls.down = false;
             });
-            
-            // Add mobile control buttons
+
             const mobileControls = document.createElement('div');
             mobileControls.className = 'mobile-controls';
             mobileControls.innerHTML = `
-                <button id="shoot-btn">SHOOT</button>
-                <button id="boost-btn">BOOST</button>
+                <button id="shoot-btn" type="button">FIRE</button>
+                <button id="boost-btn" type="button">BOOST</button>
             `;
             gameContainer.appendChild(mobileControls);
-            
-            document.getElementById('shoot-btn').addEventListener('touchstart', function(e) {
+
+            document.getElementById('shoot-btn').addEventListener('pointerdown', function (e) {
                 e.preventDefault();
+                e.stopPropagation();
+                if (isPaused) return;
                 controls.shoot = true;
                 shoot();
             });
-            
-            document.getElementById('shoot-btn').addEventListener('touchend', function(e) {
-                e.preventDefault();
+            document.getElementById('shoot-btn').addEventListener('pointerup', function () {
                 controls.shoot = false;
             });
-            
-            document.getElementById('boost-btn').addEventListener('touchstart', function(e) {
+
+            document.getElementById('boost-btn').addEventListener('pointerdown', function (e) {
                 e.preventDefault();
+                e.stopPropagation();
+                if (isPaused) return;
                 controls.boost = true;
             });
-            
-            document.getElementById('boost-btn').addEventListener('touchend', function(e) {
-                e.preventDefault();
+            document.getElementById('boost-btn').addEventListener('pointerup', function () {
                 controls.boost = false;
             });
-            
-            // Move player
-            function movePlayer(deltaTime) {
-                // Apply lift based on controls
+            document.getElementById('boost-btn').addEventListener('pointerleave', function () {
+                controls.boost = false;
+            });
+
+            function movePlayer(dt) {
                 if (controls.up && fuel > 0) {
-                    lift = 0.4;
-                    verticalSpeed = Math.max(verticalSpeed - 0.3, -maxVerticalSpeed);
+                    lift = 0.42;
+                    verticalSpeed = Math.max(verticalSpeed - 0.32 * dt, -maxVerticalSpeed);
                 } else if (controls.down) {
-                    lift = -0.1;
-                    verticalSpeed = Math.min(verticalSpeed + 0.3, maxVerticalSpeed);
+                    lift = -0.12;
+                    verticalSpeed = Math.min(verticalSpeed + 0.32 * dt, maxVerticalSpeed);
                 } else {
                     lift = 0;
-                    verticalSpeed *= 0.97; // Damping
-                }
-                
-                // End game if fuel is depleted
-                if (fuel <= 0 && playerY + playerHeight < gameHeight - groundHeight) {
-                    verticalSpeed += gravity * 2; // Fall faster when out of fuel
-                    if (playerY + playerHeight > gameHeight - groundHeight) {
-                        gameOver();
-                    }
+                    verticalSpeed *= Math.pow(0.96, dt);
                 }
 
-                // Apply gravity
-                verticalSpeed += gravity - lift;
-                
-                // Limit vertical speed
+                if (fuel <= 0 && playerY + playerHeight < gameHeight - groundHeight) {
+                    verticalSpeed += gravity * 1.6 * dt;
+                }
+
+                verticalSpeed += (gravity - lift) * dt;
                 verticalSpeed = Math.max(Math.min(verticalSpeed, maxVerticalSpeed), -maxVerticalSpeed);
-                
-                // Update player position
-                playerY += verticalSpeed;
-                
-                // Limit player position
-                const minY = 20;
-                const maxY = gameHeight - playerHeight - 20;
-                
+                playerY += verticalSpeed * dt;
+
+                const minY = getMinPlayerY();
+                const maxY = gameHeight - groundHeight - playerHeight;
+
                 if (playerY < minY) {
                     playerY = minY;
                     verticalSpeed = 0;
                 }
-                
-                if (playerY > maxY) {
+
+                if (playerY >= maxY) {
                     playerY = maxY;
                     verticalSpeed = 0;
-                    
-                    // Check if we hit the ground
-                    if (playerY + playerHeight > gameHeight - groundHeight) {
-                        gameOver();
+                    if (fuel <= 0) {
+                        triggerGameOver();
+                        return;
                     }
                 }
-                
-                // Calculate altitude (inverse of playerY)
-                altitude = Math.round(gameHeight - groundHeight - playerY - playerHeight);
-                altitudeDisplay.innerText = 'Altitude: ' + altitude + ' m';
-                
-                // Update player position
-                player.style.top = playerY + 'px';
-                
-                // Rotate player based on vertical speed
+
+                altitude = Math.max(0, Math.round(gameHeight - groundHeight - playerY - playerHeight));
+                altVal.textContent = `${altitude}m`;
+                player.style.top = `${playerY}px`;
+
                 const angle = Math.max(Math.min(verticalSpeed * 3, 15), -15);
-                player.style.transform = 'rotate(' + angle + 'deg)';
-                
-                // Rotate propeller
-                propellerAngle += (15 + (boostActive ? 15 : 0));
-                propeller.style.transform = 'rotate(' + propellerAngle + 'deg)';
-                
-                // Apply boost if activated
+                player.style.transform = `rotate(${angle}deg)`;
+
+                propellerAngle += (15 + (boostActive ? 15 : 0)) * dt;
+                propeller.style.transform = `rotate(${propellerAngle}deg)`;
+
                 boostActive = controls.boost && fuel > 0;
-                gameSpeed = boostActive ? maxGameSpeed : 5;
-                
-                // Consume fuel
+                const baseSpeed = gameWidth < 500 ? 4.0 : 4.8;
+                gameSpeed = boostActive ? maxGameSpeed : baseSpeed;
+
                 if ((controls.up || boostActive) && fuel > 0) {
-                    fuel -= fuelConsumption * (boostActive ? 2 : 1);
-                    fuel = Math.max(fuel, 0);
+                    fuel = Math.max(0, fuel - fuelConsumption * (boostActive ? 2 : 1) * dt);
                 } else if (fuel < maxFuel) {
-                    // Slowly recover fuel when not using it
-                    fuel += 0.05;
-                    fuel = Math.min(fuel, maxFuel);
+                    fuel = Math.min(maxFuel, fuel + 0.05 * dt);
                 }
-                fuelLevel.style.width = (fuel / maxFuel * 100) + '%';
-                
-                // Change color based on fuel level
-                if (fuel < 30) {
-                    fuelLevel.style.backgroundColor = '#F44336';
-                } else if (fuel < 60) {
-                    fuelLevel.style.backgroundColor = '#FFC107';
-                } else {
-                    fuelLevel.style.backgroundColor = '#4CAF50';
+                fuelLevel.style.width = `${(fuel / maxFuel) * 100}%`;
+
+                if (fuel < 30) fuelLevel.style.backgroundColor = '#ff4d5a';
+                else if (fuel < 60) fuelLevel.style.backgroundColor = '#f59e0b';
+                else fuelLevel.style.backgroundColor = '#2ecc71';
+
+                exhaustTimer += dt;
+                if (boostActive && exhaustTimer >= 4) {
+                    exhaustTimer = 0;
+                    createExhaustParticle();
                 }
-                
-                // Create exhaust particles when boosting
-                if (boostActive && exhaustTimer % 5 === 0) {
-                    const particle = createExhaustParticle();
-                    
-                    // Animate particle
-                    let particleX = 0;
-                    let particleOpacity = 0.8;
-                    let particleInterval = setInterval(() => {
-                        particleX -= 2;
-                        particleOpacity -= 0.05;
-                        particle.style.left = particleX + 'px';
-                        particle.style.opacity = particleOpacity;
-                        
-                        if (particleOpacity <= 0) {
-                            clearInterval(particleInterval);
-                            particle.remove();
-                        }
-                    }, 50);
-                }
-                exhaustTimer++;
-                
-                // Update wheel rotation
-                wheelFront.style.transform = 'rotate(' + (propellerAngle / 5) + 'deg)';
-                wheelBack.style.transform = 'rotate(' + (propellerAngle / 5) + 'deg)';
-                
-                // Update wing extension based on altitude and boost
-                const wingTopWidth = 40 + (altitude / 10) + (boostActive ? 10 : 0);
-                const wingBottomWidth = 30 + (altitude / 15) + (boostActive ? 8 : 0);
-                wingTop.style.width = Math.min(wingTopWidth, 60) + 'px';
-                wingBottom.style.width = Math.min(wingBottomWidth, 50) + 'px';
-            }
-            
-            // Check for collisions
-            function checkCollisions(element1, element2) {
-                const rect1 = element1.getBoundingClientRect();
-                const rect2 = element2.getBoundingClientRect();
-                
-                return !(
-                    rect1.right < rect2.left || 
-                    rect1.left > rect2.right || 
-                    rect1.bottom < rect2.top || 
-                    rect1.top > rect2.bottom
-                );
-            }
-            
-            // Game over
-            function gameOver() {
-                isGameOver = true;
-                cancelAnimationFrame(gameLoopId);
-                gameOverScreen.style.display = 'flex';
-            }
-            
-             // Update score with progressive difficulty
-            function updateScore(points) {
-                score += points;
-                scoreDisplay.innerText = 'Score: ' + score;
-                
-                // Increase game speed based on score
-                maxGameSpeed = Math.min(12, 5 + score / 50);
-                
-                // Make obstacles appear more frequently as score increases
-                obstacleInterval = Math.max(800, 1500 - score);
-                
-                // Make coins appear more frequently too
-                coinInterval = Math.max(1000, 2000 - score / 2);
-                
-                // Increase fuel consumption slightly with higher scores
-                fuelConsumption = 0.1 + (score / 1000);
+
+                wheelFront.style.transform = `rotate(${propellerAngle / 5}deg)`;
+                wheelBack.style.transform = `rotate(${propellerAngle / 5}deg)`;
+
+                const wingTopWidth = 38 + altitude / 10 + (boostActive ? 10 : 0);
+                const wingBottomWidth = 28 + altitude / 15 + (boostActive ? 8 : 0);
+                wingTop.style.width = `${Math.min(wingTopWidth, 56)}px`;
+                wingBottom.style.width = `${Math.min(wingBottomWidth, 46)}px`;
             }
 
-            // Resize handler for responsiveness
-            function handleResize() {
-                const windowWidth = window.innerWidth;
-                const windowHeight = window.innerHeight;
-                
-                // Update game dimensions
-                gameHeight = gameContainer.offsetHeight;
-                groundHeight = ground.offsetHeight;
-                
-                // Recalculate player boundaries
-                const minY = 20;
-                const maxY = gameHeight - playerHeight - 20;
-                
-                // Ensure player is within bounds after resize
-                playerY = Math.min(Math.max(playerY, minY), maxY);
-                player.style.top = playerY + 'px';
-                
-                // Adjust game speed for smaller screens
-                if (windowWidth < 500) {
-                    maxGameSpeed = 10; // Slightly slower on small screens
-                } else {
-                    maxGameSpeed = 12;
-                }
+            function checkCollisions(rect1, element2) {
+                const rect2 = element2.getBoundingClientRect();
+                const pad = 4 * worldScale;
+                return !(
+                    rect1.right - pad < rect2.left ||
+                    rect1.left + pad > rect2.right ||
+                    rect1.bottom - pad < rect2.top ||
+                    rect1.top + pad > rect2.bottom
+                );
             }
-            
-            // Listen for resize events
+
+            function triggerGameOver() {
+                isGameOver = true;
+                isPaused = false;
+                gameContainer.classList.remove('is-paused');
+                pauseScreen.style.display = 'none';
+                if (window.PlayZShell) {
+                    window.PlayZShell.setPaused(false);
+                }
+                if (gameLoopId) {
+                    cancelAnimationFrame(gameLoopId);
+                    gameLoopId = null;
+                }
+                finalScoreVal.textContent = score;
+                gameOverScreen.style.display = 'flex';
+            }
+
+            function updateScore(points) {
+                score += points;
+                scoreVal.textContent = score;
+                maxGameSpeed = Math.min(12.5, (gameWidth < 500 ? 8.5 : 10.5) + score / 60);
+                obstacleInterval = Math.max(760, 1450 - score * 1.2);
+                coinInterval = Math.max(950, 1900 - score * 0.6);
+                fuelConsumption = 0.1 + score / 1200;
+            }
+
+            function handleResize() {
+                applyWorldScale();
+                gameWidth = gameWorld.clientWidth || window.innerWidth / worldScale;
+                gameHeight = gameWorld.clientHeight || window.innerHeight / worldScale;
+                groundHeight = ground.offsetHeight || 80;
+                playerHeight = player.offsetHeight || 40;
+
+                const minY = getMinPlayerY();
+                const maxY = Math.max(minY, gameHeight - groundHeight - playerHeight);
+                playerY = Math.min(Math.max(playerY, minY), maxY);
+                player.style.top = `${playerY}px`;
+                initGround();
+            }
+
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(handleResize).observe(gameContainer);
+            }
             window.addEventListener('resize', handleResize);
-            // Initial call to set up correct dimensions
-            handleResize();
-            
-            // Reset game
+
             function resetGame() {
-                // Clear all obstacles, coins, and clouds
-                document.querySelectorAll('.obstacle, .coin, .cloud, .fuel, .exhaust-particle').forEach(el => el.remove());
-                
-                // Reset variables
-                gameSpeed = 5;
-                maxGameSpeed = 12;
+                if (gameLoopId) {
+                    cancelAnimationFrame(gameLoopId);
+                    gameLoopId = null;
+                }
+                document.querySelectorAll('.obstacle, .coin, .cloud, .fuel, .bullet').forEach((el) => el.remove());
+
+                obstacles = [];
+                coins = [];
+                fuelCans = [];
+                clouds = [];
+                bullets = [];
+
+                handleResize();
+                clearHeldControls();
+                isPaused = false;
+                gameContainer.classList.remove('is-paused');
+                pauseScreen.style.display = 'none';
+                if (window.PlayZShell) {
+                    window.PlayZShell.setPaused(false);
+                }
+
+                gameSpeed = gameWidth < 500 ? 4.0 : 4.8;
+                maxGameSpeed = gameWidth < 500 ? 8.5 : 10.5;
                 score = 0;
                 fuel = 100;
-                obstacleInterval = 1500;
-                playerY = gameHeight - groundHeight - 150;
-                player.style.top = playerY + 'px';
+                fuelConsumption = 0.1;
+                obstacleInterval = 1450;
+                const now = performance.now();
+                lastObstacleTime = now;
+                lastCoinTime = now;
+                lastFuelCanTime = now;
+                lastCloudTime = now;
+
+                playerY = Math.max(getMinPlayerY() + 12, gameHeight - groundHeight - 160);
+                player.style.top = `${playerY}px`;
                 player.style.transform = 'rotate(0deg)';
                 verticalSpeed = 0;
-                altitude = 150;
+                altitude = Math.max(0, Math.round(gameHeight - groundHeight - playerY - playerHeight));
                 fuelLevel.style.width = '100%';
-                fuelLevel.style.backgroundColor = '#4CAF50';
+                fuelLevel.style.backgroundColor = '#2ecc71';
                 isGameOver = false;
                 boostActive = false;
-                
-                // Reset display
-                scoreDisplay.innerText = 'Score: 0';
-                altitudeDisplay.innerText = 'Altitude: 150 m';
+
+                scoreVal.textContent = '0';
+                altVal.textContent = `${altitude}m`;
                 gameOverScreen.style.display = 'none';
-                
-                // Start the game loop
+
                 startGameLoop();
             }
-            
-            // Game loop
+
             function startGameLoop() {
-                let obstacles = [];
-                let coins = [];
-                let fuelCans = [];
-                let clouds = [];
-                let lastTime = 0;
-                
+                let lastTime = performance.now();
+
                 function gameLoop(timestamp) {
-                    if (!lastTime) lastTime = timestamp;
-                    const deltaTime = timestamp - lastTime;
+                    if (isGameOver || isPaused) return;
+                    const deltaMs = Math.min(timestamp - lastTime, 50);
+                    const dt = deltaMs / 16.667;
                     lastTime = timestamp;
-                    
-                    // Create new obstacles
+
                     if (timestamp - lastObstacleTime > obstacleInterval) {
                         obstacles.push(createObstacle());
                         lastObstacleTime = timestamp;
                     }
-                    
-                    // Create new coins
                     if (timestamp - lastCoinTime > coinInterval) {
                         coins.push(createCoin());
                         lastCoinTime = timestamp;
                     }
-                    
-                    // Create new fuel cans
                     if (timestamp - lastFuelCanTime > fuelCanInterval) {
                         fuelCans.push(createFuelCan());
                         lastFuelCanTime = timestamp;
                     }
-                    
-                    // Create new clouds
                     if (timestamp - lastCloudTime > cloudInterval) {
                         clouds.push(createCloud());
                         lastCloudTime = timestamp;
                     }
-                    
-                    // Move player
-                    movePlayer(deltaTime);
-                    
-                    // Move obstacles
-                    obstacles.forEach((obstacle, index) => {
+
+                    movePlayer(dt);
+                    if (isGameOver || isPaused) return;
+
+                    const playerRect = player.getBoundingClientRect();
+
+                    for (let i = obstacles.length - 1; i >= 0; i--) {
+                        const obstacle = obstacles[i];
                         const currentPos = parseFloat(obstacle.style.right || 0);
-                        obstacle.style.right = (currentPos + gameSpeed) + 'px';
-                        
-                        // Check for collision
-                        if (checkCollisions(player, obstacle)) {
-                            gameOver();
+                        const nextPos = currentPos + gameSpeed * dt;
+                        obstacle.style.right = `${nextPos}px`;
+
+                        if (checkCollisions(playerRect, obstacle)) {
+                            triggerGameOver();
+                            return;
                         }
-                        
-                        // Remove obstacles that are off-screen
-                        if (currentPos > gameContainer.offsetWidth + 100) {
+                        if (nextPos > gameWidth + 130) {
                             obstacle.remove();
-                            obstacles.splice(index, 1);
+                            obstacles.splice(i, 1);
                         }
-                    });
-                    
-                    // Move coins
-                    coins.forEach((coin, index) => {
+                    }
+
+                    for (let i = coins.length - 1; i >= 0; i--) {
+                        const coin = coins[i];
                         const currentPos = parseFloat(coin.style.right || 0);
-                        coin.style.right = (currentPos + gameSpeed) + 'px';
-                        
-                        // Check for collection
-                        if (checkCollisions(player, coin)) {
+                        const nextPos = currentPos + gameSpeed * dt;
+                        coin.style.right = `${nextPos}px`;
+
+                        if (checkCollisions(playerRect, coin)) {
                             updateScore(10);
+                            playSynth('coin');
                             coin.remove();
-                            coins.splice(index, 1);
-                        }
-                        
-                        // Remove coins that are off-screen
-                        if (currentPos > gameContainer.offsetWidth + 100) {
+                            coins.splice(i, 1);
+                        } else if (nextPos > gameWidth + 100) {
                             coin.remove();
-                            coins.splice(index, 1);
+                            coins.splice(i, 1);
                         }
-                    });
-                    
-                    // Move fuel cans
-                    fuelCans.forEach((fuelCan, index) => {
+                    }
+
+                    for (let i = fuelCans.length - 1; i >= 0; i--) {
+                        const fuelCan = fuelCans[i];
                         const currentPos = parseFloat(fuelCan.style.right || 0);
-                        fuelCan.style.right = (currentPos + gameSpeed) + 'px';
-                        
-                        // Check for collection
-                        if (checkCollisions(player, fuelCan)) {
+                        const nextPos = currentPos + gameSpeed * dt;
+                        fuelCan.style.right = `${nextPos}px`;
+
+                        if (checkCollisions(playerRect, fuelCan)) {
                             fuel = Math.min(fuel + 30, maxFuel);
+                            playSynth('coin');
                             fuelCan.remove();
-                            fuelCans.splice(index, 1);
-                        }
-                        
-                        // Remove fuel cans that are off-screen
-                        if (currentPos > gameContainer.offsetWidth + 100) {
+                            fuelCans.splice(i, 1);
+                        } else if (nextPos > gameWidth + 100) {
                             fuelCan.remove();
-                            fuelCans.splice(index, 1);
+                            fuelCans.splice(i, 1);
                         }
-                    });
-                    
-                    // Move clouds
-                    clouds.forEach((cloud, index) => {
+                    }
+
+                    for (let i = clouds.length - 1; i >= 0; i--) {
+                        const cloud = clouds[i];
                         const currentPos = parseFloat(cloud.style.right || 0);
-                        cloud.style.right = (currentPos + gameSpeed * 0.5) + 'px';
-                        
-                        // Remove clouds that are off-screen
-                        if (currentPos > gameContainer.offsetWidth + 200) {
+                        const nextPos = currentPos + gameSpeed * 0.45 * dt;
+                        cloud.style.right = `${nextPos}px`;
+                        if (nextPos > gameWidth + 220) {
                             cloud.remove();
-                            clouds.splice(index, 1);
+                            clouds.splice(i, 1);
                         }
-                    });
+                    }
 
-                    // Move and check bullets
-                    bullets.forEach((bullet, bulletIndex) => {
+                    for (let bIdx = bullets.length - 1; bIdx >= 0; bIdx--) {
+                        const bullet = bullets[bIdx];
                         const currentLeft = parseFloat(bullet.style.left || 0);
-                        bullet.style.left = (currentLeft + 15) + 'px'; // Increased bullet speed
+                        const nextLeft = currentLeft + 14 * dt;
+                        bullet.style.left = `${nextLeft}px`;
 
-                        obstacles.forEach((obstacle, obstacleIndex) => {
-                            if (checkCollisions(bullet, obstacle)) {
+                        const bulletRect = bullet.getBoundingClientRect();
+                        let hit = false;
+                        for (let oIdx = obstacles.length - 1; oIdx >= 0; oIdx--) {
+                            const obstacle = obstacles[oIdx];
+                            if (checkCollisions(bulletRect, obstacle)) {
                                 createShatterEffect(obstacle);
-                                
-                                bullet.remove();
-                                bullets.splice(bulletIndex, 1);
                                 obstacle.remove();
-                                obstacles.splice(obstacleIndex, 1);
-                                
+                                obstacles.splice(oIdx, 1);
                                 updateScore(5);
+                                hit = true;
+                                break;
                             }
-                        });
-
-                        if (currentLeft > gameContainer.offsetWidth) {
-                            bullet.remove();
-                            bullets.splice(bulletIndex, 1);
                         }
-                    });
-                    
-                    if (!isGameOver) {
+
+                        if (hit || nextLeft > gameWidth + 20) {
+                            bullet.remove();
+                            bullets.splice(bIdx, 1);
+                        }
+                    }
+
+                    if (!isGameOver && !isPaused) {
                         gameLoopId = requestAnimationFrame(gameLoop);
                     }
                 }
-                
+
                 gameLoopId = requestAnimationFrame(gameLoop);
             }
-            
-            // Event listeners for buttons
+
             startButton.addEventListener('click', () => {
                 startScreen.style.display = 'none';
                 isGameStarted = true;
                 resetGame();
             });
-            
+
             restartButton.addEventListener('click', () => {
                 resetGame();
             });
-            
-            // Initialize ground
-            initGround();
-            // Performance optimization
-            function optimizePerformance() {
-                // Remove old elements that are far off-screen
-                const oldElements = document.querySelectorAll('.obstacle, .coin, .cloud, .fuel');
-                oldElements.forEach(el => {
-                    const rightPos = parseFloat(el.style.right || "0");
-                    if (rightPos > gameContainer.offsetWidth + 200) {
-                        el.remove();
-                    }
-                });
-                
-                // Limit the number of bullets
-                while (bullets.length > 5) {
-                    bullets[0].remove();
-                    bullets.shift();
-                }
-            }
-            
-            // Call optimization every second
-            setInterval(optimizePerformance, 1000);
+
+            resumeButton.addEventListener('click', () => {
+                setPausedState(false);
+            });
+
+            pauseRestartButton.addEventListener('click', () => {
+                resetGame();
+            });
+
+            handleResize();
         });
     </script>
-    <script src="../common/game-shell.js" defer></script>
 </body>
 </html>

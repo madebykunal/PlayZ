@@ -2,400 +2,621 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#181a20">
     <title>Pixel Tetris</title>
+    <link rel="stylesheet" href="../common/game-shell.css">
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
-            font-family: 'Courier New', monospace;
-            background-color: #181a20;
-            color: #fff;
-            margin: 0;
-            padding: 0;
+            font-family: var(--playz-font-normal, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
+            letter-spacing: 0.04em;
+            background-color: var(--playz-bg, #181a20);
+            color: #ffffff;
             touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         #tetris-box {
-            position: relative;
-            width: min(92vw, 440px);
-            min-height: min(85vh, 660px);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            padding: 20px 10px;
-            background-color: #121418;
-            box-sizing: border-box;
-        }
-
-        /* Styles for the Start Game Screen */
-        .start-game-screen {
-            display: flex; /* Initially shown */
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
             width: 100%;
             height: 100%;
-            position: absolute;
-            top: 0;
-            left: 0;
-            background-color: #121418;
-            border-radius: 14px;
-            z-index: 200; 
-        }
-
-        #start-game-btn {
-            padding: 15px 30px;
-            font-size: 22px;
-            font-weight: bold;
-            color: white;
-            background-color: #4CAF50; 
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-family: 'Courier New', monospace;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            transition: background-color 0.2s ease, transform 0.1s ease;
-        }
-        #start-game-btn:hover {
-            background-color: #45a049;
-            transform: translateY(-2px);
-        }
-        #start-game-btn:active {
-            transform: translateY(1px);
-        }
-        
-        .game-container {
-            display: none; /* Initially hidden */
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 15px; 
-            padding: 5px;
-            width: 100%;
-            box-sizing: border-box;
-        }
-        
-        @media (min-width: 768px) {
-            .game-container {
-                flex-direction: row;
-                align-items: flex-start;
-                gap: 25px;
-            }
-        }
-        
-        .game-board {
-            border: 2px solid #333;
-            background-color: #000;
-            display: grid;
-            grid-template-rows: repeat(20, 1fr);
-            grid-template-columns: repeat(10, 1fr);
-            gap: 1px;
-            width: min(70vw, 36vh, 260px); 
-            height: min(70vh, 72vw * 2, 520px);
-        }
-        
-        .cell {
-            background-color: #111;
-            border: 1px solid #222;
-        }
-        
-        .info-panel {
+            position: relative;
             display: flex;
             flex-direction: column;
-            gap: 15px; 
-            padding: 10px;
-            align-items: center; 
+            justify-content: center;
+            align-items: center;
+            padding: 76px 28px 20px;
+            overflow: hidden;
         }
-        
+
+        .overlay-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            position: absolute;
+            inset: 0;
+            background-color: rgba(12, 14, 18, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 100;
+            text-align: center;
+            padding: 24px;
+        }
+
+        #pause-screen,
+        #game-over {
+            display: none;
+        }
+
+        .overlay-screen h2 {
+            font-size: clamp(28px, 5vw, 44px);
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: var(--playz-primary, #e8f046);
+            text-shadow: 0 0 18px rgba(232, 240, 70, 0.35);
+        }
+
+        #game-over h2 {
+            color: #ff4d5a;
+            text-shadow: 0 0 18px rgba(255, 77, 90, 0.35);
+        }
+
+        .overlay-screen p {
+            font-size: clamp(14px, 2.4vw, 17px);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            color: #d0d7e3;
+        }
+
+        .controls-guide {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .guide-mobile {
+            display: none;
+        }
+
+        .guide-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            color: #e2e8f0;
+        }
+
+        .guide-key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 8px;
+            border-radius: 7px;
+            background: rgba(232, 240, 70, 0.14);
+            border: 1px solid rgba(232, 240, 70, 0.45);
+            color: var(--playz-primary, #e8f046);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
+
+        .overlay-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 2px;
+        }
+
+        .overlay-btn {
+            padding: 14px 32px;
+            font-family: inherit;
+            font-size: clamp(15px, 2.4vw, 17px);
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            color: #101218;
+            background-color: var(--playz-primary, #e8f046);
+            border: 2px solid var(--playz-primary, #e8f046);
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #a3ab1e;
+            transition: background-color 0.18s ease, transform 0.1s ease, box-shadow 0.18s ease;
+        }
+
+        .overlay-btn:hover {
+            background-color: #f4fa66;
+            box-shadow: 0 5px 0 #a3ab1e, 0 0 22px rgba(232, 240, 70, 0.35);
+        }
+
+        .overlay-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #a3ab1e;
+        }
+
+        .overlay-btn.secondary {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+        }
+
+        .overlay-btn.secondary:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+            border-color: var(--playz-primary, #e8f046);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: minmax(190px, 250px) auto minmax(190px, 250px);
+            align-items: center;
+            justify-content: center;
+            gap: clamp(20px, 3.6vw, 56px);
+            width: 100%;
+            max-width: 1240px;
+            height: 100%;
+        }
+
+        .side-dock {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            align-items: stretch;
+        }
+
+        .game-board {
+            border: 2px solid rgba(232, 240, 70, 0.48);
+            border-radius: 12px;
+            background-color: #080a0e;
+            display: grid;
+            grid-template-rows: repeat(20, 1fr);
+            grid-template-columns: repeat(14, 1fr);
+            gap: 2px;
+            height: min(calc(100dvh - 104px), calc((100vw - 520px) * 20 / 14), 840px);
+            width: auto;
+            aspect-ratio: 14 / 20;
+            padding: 5px;
+            box-shadow:
+                0 18px 42px rgba(0, 0, 0, 0.55),
+                0 0 28px rgba(232, 240, 70, 0.1);
+            justify-self: center;
+        }
+
+        .cell {
+            background-color: #121620;
+            border-radius: 3px;
+        }
+
+        .hud-stats {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 13px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            color: #9aa3b2;
+        }
+
+        .stat-box span {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            color: var(--playz-primary, #e8f046);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .next-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .next-label {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: #9aa3b2;
+        }
+
         .next-piece {
             display: grid;
             grid-template-rows: repeat(4, 1fr);
             grid-template-columns: repeat(4, 1fr);
-            gap: 1px;
-            width: 80px;
-            height: 80px;
-            border: 2px solid #333;
-            background-color: #000;
-        }
-        
-        .controls {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            grid-template-rows: repeat(3, auto); 
-            gap: 8px;
-            margin-top: 10px; 
-            width: min(85vw, 260px); 
-            justify-self: center; 
-        }
-        
-        .control-btn {
-                background-color: #333;
-                border: none;
-                color: white;
-                padding: 15px; 
-                border-radius: 8px; 
-                font-size: 20px;  
-                touch-action: manipulation; 
-                display: flex; 
-                align-items: center;
-                justify-content: center;
-                font-weight: bold;
-            }
-            
-            .control-btn:active {
-                background-color: #555;
-            }
-
-            #rotate-btn { 
-                grid-column: 2 / 3; 
-                grid-row: 1 / 2;
-            }
-            #left-btn {
-                grid-column: 1 / 2; 
-                grid-row: 2 / 3;
-            }
-            #down-btn {
-                grid-column: 2 / 3; 
-                grid-row: 2 / 3;
-            }
-            #right-btn {
-                grid-column: 3 / 4; 
-                grid-row: 2 / 3;
-            }
-            #drop-btn { 
-                grid-column: 1 / 4; 
-                grid-row: 3 / 4;
-                padding: 12px; 
-            }
-        
-        .I { background-color: #00f0f0; }
-        .O { background-color: #f0f000; }
-        .T { background-color: #a000f0; }
-        .S { background-color: #00f000; }
-        .Z { background-color: #f00000; }
-        .J { background-color: #0000f0; }
-        .L { background-color: #f0a000; }
-        
-        .game-over {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background-color: rgba(0, 0, 0, 0.85); 
-            padding: 25px; 
+            gap: 3px;
+            width: 128px;
+            height: 128px;
+            padding: 8px;
+            border: 1.5px solid rgba(232, 240, 70, 0.35);
             border-radius: 10px;
-            text-align: center;
-            display: none; /* Initially hidden */
-            z-index: 100; 
-        }
-        
-        .restart-btn {
-            margin-top: 20px; 
-            padding: 12px 25px; 
-            background-color: #4CAF50; 
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-        }
-        .restart-btn:hover {
-            background-color: #45a049;
+            background-color: #080a0e;
         }
 
-       .back-button { 
-            position: fixed;
-            bottom: 10px; 
-            left: 10px;
-            background-color: rgba(0, 0, 0, 0.7);
-            color: white;
-            padding: 8px 15px;
-            border-radius: 20px;
-            z-index: 9999;
-            font-size: 14px;
-            display: none; /* Initially hidden */
+        .desktop-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #9aa3b2;
         }
-    
-        .back-button a {
-            color: white;
-            text-decoration: none;
-            font-family: system-ui, -apple-system, sans-serif;
-            font-weight: bold;
+
+        .desktop-legend span {
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            gap: 10px;
         }
-    
-        .back-button:hover {
-            background-color: rgba(0, 0, 0, 0.9);
+
+        .desktop-legend kbd {
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--playz-primary, #e8f046);
+            background: rgba(232, 240, 70, 0.1);
+            border: 1px solid rgba(232, 240, 70, 0.28);
+            border-radius: 5px;
+            padding: 3px 8px;
+            line-height: 1.2;
+        }
+
+        .controls {
+            display: none;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .control-btn {
+            background-color: #1e2330;
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            height: 46px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-family: inherit;
+            user-select: none;
+        }
+
+        .control-btn:active {
+            background-color: var(--playz-primary, #e8f046);
+            color: #101218;
+            transform: translateY(1px);
+        }
+
+        #drop-btn {
+            color: var(--playz-primary, #e8f046);
+            border-color: rgba(232, 240, 70, 0.45);
+        }
+
+        .I { background-color: #22d3ee; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+        .O { background-color: #e8f046; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+        .T { background-color: #c084fc; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+        .S { background-color: #4ade80; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+        .Z { background-color: #f87171; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+        .J { background-color: #60a5fa; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+        .L { background-color: #fb923c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+
+        @media (hover: none) and (pointer: coarse), (max-width: 768px) {
+            .guide-desktop,
+            .desktop-legend {
+                display: none;
+            }
+
+            .guide-mobile {
+                display: flex;
+            }
+
+            .controls {
+                display: grid;
+            }
+        }
+
+        @media (max-width: 768px) {
+            #tetris-box {
+                padding: 66px 10px 12px;
+            }
+
+            .game-container {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .side-dock {
+                display: contents;
+            }
+
+            .hud-stats {
+                order: 1;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 6px;
+                width: min(94vw, 420px);
+            }
+
+            .stat-box {
+                padding: 6px 8px;
+                font-size: 10px;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+            .stat-box span {
+                font-size: 15px;
+            }
+
+            .next-wrap {
+                order: 2;
+                flex-direction: row;
+                justify-content: center;
+                width: auto;
+                padding: 5px 12px;
+                gap: 10px;
+            }
+
+            .next-piece {
+                width: 44px;
+                height: 44px;
+                padding: 3px;
+                gap: 2px;
+            }
+
+            .game-board {
+                order: 3;
+                width: min(94vw, calc((100dvh - 246px) * 0.7), 440px);
+                height: auto;
+                aspect-ratio: 14 / 20;
+                padding: 4px;
+            }
+
+            .controls {
+                order: 4;
+                width: min(94vw, 420px);
+            }
         }
     </style>
-
-    <link rel="stylesheet" href="../common/game-shell.css">
 </head>
-<body data-game-title="Pixel Tetris">
-    <div class="playz-game-box" id="tetris-box">
-        <div class="start-game-screen" id="start-screen">
-            <button id="start-game-btn">Start Game</button>
+<body data-game-title="Pixel Tetris" data-shell="fullscreen">
+    <div class="playz-game-box playz-edge-to-edge" id="tetris-box">
+        <div id="start-screen" class="overlay-screen">
+            <div class="controls-guide guide-desktop">
+                <span class="guide-item"><span class="guide-key">←→</span> Move</span>
+                <span class="guide-item"><span class="guide-key">↑</span> Rotate</span>
+                <span class="guide-item"><span class="guide-key">↓</span> Soft</span>
+                <span class="guide-item"><span class="guide-key">␣</span> Drop</span>
+                <span class="guide-item"><span class="guide-key">P</span> Pause</span>
+            </div>
+            <div class="controls-guide guide-mobile">
+                <span class="guide-item"><span class="guide-key">←→</span> Move</span>
+                <span class="guide-item"><span class="guide-key">↻</span> Rotate</span>
+                <span class="guide-item"><span class="guide-key">↓</span> Soft</span>
+                <span class="guide-item"><span class="guide-key">⤓</span> Drop</span>
+            </div>
+            <div class="overlay-actions">
+                <button id="start-game-btn" class="overlay-btn" type="button">Start Game</button>
+            </div>
         </div>
 
         <div class="game-container" id="game-area">
-            <div class="game-board" id="board"></div>
-            <div class="info-panel">
-                <div>
-                    <h2>Score: <span id="score">0</span></h2>
-                    <h3>Level: <span id="level">1</span></h3>
-                    <h3>Lines: <span id="lines">0</span></h3>
+            <div class="side-dock left-dock">
+                <div class="hud-stats">
+                    <div class="stat-box">SCORE <span id="score">0</span></div>
+                    <div class="stat-box">LEVEL <span id="level">1</span></div>
+                    <div class="stat-box">LINES <span id="lines">0</span></div>
                 </div>
-                <div>
-                    <h3>Next:</h3>
+            </div>
+
+            <div class="game-board" id="board"></div>
+
+            <div class="side-dock right-dock">
+                <div class="next-wrap">
+                    <span class="next-label">NEXT</span>
                     <div class="next-piece" id="next-piece"></div>
                 </div>
+                <div class="desktop-legend">
+                    <span>Move <kbd>← →</kbd></span>
+                    <span>Rotate <kbd>↑</kbd></span>
+                    <span>Soft Drop <kbd>↓</kbd></span>
+                    <span>Hard Drop <kbd>␣</kbd></span>
+                    <span>Pause <kbd>P</kbd></span>
+                </div>
                 <div class="controls">
-                    <button class="control-btn" id="left-btn">←</button>
-                    <button class="control-btn" id="rotate-btn">↻</button>
-                    <button class="control-btn" id="right-btn">→</button>
-                    <button class="control-btn" id="down-btn">↓</button>
-                    <button class="control-btn" id="drop-btn">⤓</button>
+                    <button class="control-btn" id="left-btn" type="button" aria-label="Move Left">←</button>
+                    <button class="control-btn" id="rotate-btn" type="button" aria-label="Rotate">↻</button>
+                    <button class="control-btn" id="down-btn" type="button" aria-label="Move Down">↓</button>
+                    <button class="control-btn" id="right-btn" type="button" aria-label="Move Right">→</button>
+                    <button class="control-btn" id="drop-btn" type="button" aria-label="Hard Drop">⤓</button>
                 </div>
             </div>
         </div>
-        
-        <div class="game-over" id="game-over">
-            <h2>Game Over!</h2>
-            <p>Your score: <span id="final-score">0</span></p>
-            <button class="restart-btn" id="restart-btn">Play Again</button>
+
+        <div id="pause-screen" class="overlay-screen">
+            <h2>PAUSED</h2>
+            <p>Ready when you are.</p>
+            <div class="overlay-actions">
+                <button id="resume-btn" class="overlay-btn" type="button">Resume</button>
+                <button id="pause-restart-btn" class="overlay-btn secondary" type="button">Restart</button>
+            </div>
+        </div>
+
+        <div id="game-over" class="overlay-screen">
+            <h2>GAME OVER</h2>
+            <p>Score: <span id="final-score">0</span> · Level <span id="final-level">1</span></p>
+            <div class="overlay-actions">
+                <button id="restart-btn" class="overlay-btn" type="button">Play Again</button>
+            </div>
         </div>
     </div>
 
     <script src="../common/game-shell.js" defer></script>
-
     <script>
-        // Game constants
-        const BOARD_WIDTH = 10;
+        const BOARD_WIDTH = 14;
         const BOARD_HEIGHT = 20;
         const TETROMINOS = {
-            'I': { shape: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], class: 'I' },
-            'O': { shape: [[1,1],[1,1]], class: 'O' },
-            'T': { shape: [[0,1,0],[1,1,1],[0,0,0]], class: 'T' },
-            'S': { shape: [[0,1,1],[1,1,0],[0,0,0]], class: 'S' },
-            'Z': { shape: [[1,1,0],[0,1,1],[0,0,0]], class: 'Z' },
-            'J': { shape: [[1,0,0],[1,1,1],[0,0,0]], class: 'J' },
-            'L': { shape: [[0,0,1],[1,1,1],[0,0,0]], class: 'L' }
+            I: { shape: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], class: 'I' },
+            O: { shape: [[1,1],[1,1]], class: 'O' },
+            T: { shape: [[0,1,0],[1,1,1],[0,0,0]], class: 'T' },
+            S: { shape: [[0,1,1],[1,1,0],[0,0,0]], class: 'S' },
+            Z: { shape: [[1,1,0],[0,1,1],[0,0,0]], class: 'Z' },
+            J: { shape: [[1,0,0],[1,1,1],[0,0,0]], class: 'J' },
+            L: { shape: [[0,0,1],[1,1,1],[0,0,0]], class: 'L' }
         };
-        
-        // Game variables
-        let board, currentPiece, nextPiece, currentPosition, score, level, lines, gameInterval, gameSpeed, gameOver;
-        
-        // DOM elements
+
+        let board;
+        let boardCells = [];
+        let nextCells = [];
+        let currentPiece;
+        let nextPiece;
+        let currentPosition;
+        let score;
+        let level;
+        let lines;
+        let gameInterval = null;
+        let gameSpeed;
+        let gameOver = true;
+        let isStarted = false;
+        let isPaused = false;
+
         const boardElement = document.getElementById('board');
         const nextPieceElement = document.getElementById('next-piece');
         const scoreElement = document.getElementById('score');
         const levelElement = document.getElementById('level');
         const linesElement = document.getElementById('lines');
-        
         const gameOverElement = document.getElementById('game-over');
         const finalScoreElement = document.getElementById('final-score');
+        const finalLevelElement = document.getElementById('final-level');
         const restartButton = document.getElementById('restart-btn');
-        
         const startGameScreen = document.getElementById('start-screen');
         const startGameButton = document.getElementById('start-game-btn');
-        const gameAreaContainer = document.getElementById('game-area');
-        const backButtonElement = document.getElementById('back-btn');
+        const pauseScreen = document.getElementById('pause-screen');
+        const resumeButton = document.getElementById('resume-btn');
+        const pauseRestartButton = document.getElementById('pause-restart-btn');
 
-        // Touch controls (defined globally, event listeners added after game starts)
-        let leftButton, rightButton, downButton, rotateButton, dropButton;
-
-
-        // Function to set up the initial screen with the "Start Game" button
-        function setupInitialScreen() {
-            startGameScreen.style.display = 'flex';
-            gameAreaContainer.style.display = 'none';
-            gameOverElement.style.display = 'none';
-            if (backButtonElement) backButtonElement.style.display = 'none';
-
-            // Add event listener to the start game button
-            startGameButton.addEventListener('click', actuallyStartGame);
+        function createBoardDOM() {
+            if (boardCells.length > 0) return;
+            boardElement.innerHTML = '';
+            for (let i = 0; i < BOARD_HEIGHT * BOARD_WIDTH; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                boardElement.appendChild(cell);
+                boardCells.push(cell);
+            }
+            nextPieceElement.innerHTML = '';
+            for (let i = 0; i < 16; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                nextPieceElement.appendChild(cell);
+                nextCells.push(cell);
+            }
         }
 
-        // Function to hide start screen, show game area, and initialize the game
-        function actuallyStartGame() {
+        function setPausedState(nextPaused) {
+            if (!isStarted || gameOver) return;
+            isPaused = !!nextPaused;
+            pauseScreen.style.display = isPaused ? 'flex' : 'none';
+            if (window.PlayZShell) {
+                window.PlayZShell.setPaused(isPaused);
+            }
+            if (isPaused) {
+                if (gameInterval) {
+                    clearInterval(gameInterval);
+                    gameInterval = null;
+                }
+            } else {
+                if (gameInterval) clearInterval(gameInterval);
+                gameInterval = setInterval(gameLoop, gameSpeed);
+            }
+        }
+
+        function togglePause() {
+            if (!isStarted || gameOver) return;
+            setPausedState(!isPaused);
+        }
+
+        function startTetris() {
+            isStarted = true;
             startGameScreen.style.display = 'none';
-            gameAreaContainer.style.display = 'flex'; // Or 'column' depending on your base style
-            if (backButtonElement) backButtonElement.style.display = 'block'; // Or 'flex' if it's a flex item
-
-            // Get touch control buttons now that they are visible
-            leftButton = document.getElementById('left-btn');
-            rightButton = document.getElementById('right-btn');
-            downButton = document.getElementById('down-btn');
-            rotateButton = document.getElementById('rotate-btn');
-            dropButton = document.getElementById('drop-btn');
-            
-            // Add touch event listeners
-            addTouchControls();
-
-            // Initialize and run the game
+            createBoardDOM();
             runFullGameCycle();
         }
-        
-        // This function now contains the core game initialization and start logic
+
         function runFullGameCycle() {
-            // Create board cells
-            boardElement.innerHTML = ''; // Clear previous board if any
-            for (let y = 0; y < BOARD_HEIGHT; y++) {
-                for (let x = 0; x < BOARD_WIDTH; x++) {
-                    const cell = document.createElement('div');
-                    cell.classList.add('cell');
-                    // cell.dataset.x = x; // Not strictly necessary for this version
-                    // cell.dataset.y = y;
-                    boardElement.appendChild(cell);
-                }
-            }
-            
-            // Create next piece preview cells
-            nextPieceElement.innerHTML = ''; // Clear previous preview
-            for (let y = 0; y < 4; y++) {
-                for (let x = 0; x < 4; x++) {
-                    const cell = document.createElement('div');
-                    cell.classList.add('cell');
-                    nextPieceElement.appendChild(cell);
-                }
-            }
-            
-            // Reset game state
-            board = Array(BOARD_HEIGHT).fill(null).map(() => Array(BOARD_WIDTH).fill(0));
+            board = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(0));
             score = 0;
             level = 1;
             lines = 0;
-            gameSpeed = 1000;
+            gameSpeed = 850;
             gameOver = false;
-            currentPiece = null; // Ensure no piece from previous game
-            
-            // Update UI
+            isPaused = false;
+            currentPiece = null;
+
             scoreElement.textContent = score;
             levelElement.textContent = level;
             linesElement.textContent = lines;
-            gameOverElement.style.display = 'none'; // Ensure game over screen is hidden
-            
-            // Generate first pieces
-            nextPiece = generateRandomPiece(); // Generate the 'next' piece first
-            getNewPiece(); // This will move 'nextPiece' to 'currentPiece' and generate a new 'nextPiece'
-            
-            // Start game loop
+            gameOverElement.style.display = 'none';
+            pauseScreen.style.display = 'none';
+            if (window.PlayZShell) {
+                window.PlayZShell.setPaused(false);
+            }
+
+            nextPiece = generateRandomPiece();
+            getNewPiece();
+
             if (gameInterval) clearInterval(gameInterval);
             gameInterval = setInterval(gameLoop, gameSpeed);
-            
-            draw(); // Initial draw
+            draw();
         }
-        
-        // Main game loop function
+
         function gameLoop() {
-            if (!gameOver) {
+            if (!gameOver && !isPaused) {
                 moveDown();
             }
         }
@@ -404,37 +625,44 @@
             const pieces = Object.keys(TETROMINOS);
             const randomPieceName = pieces[Math.floor(Math.random() * pieces.length)];
             return {
-                shape: TETROMINOS[randomPieceName].shape.map(row => row.slice()),
+                shape: TETROMINOS[randomPieceName].shape.map((row) => row.slice()),
                 class: TETROMINOS[randomPieceName].class
             };
         }
-        
+
         function getNewPiece() {
-            currentPiece = nextPiece; // The piece from 'next' becomes current
-            nextPiece = generateRandomPiece(); // Generate a new 'next' piece
-            
+            currentPiece = nextPiece;
+            nextPiece = generateRandomPiece();
+
             currentPosition = {
                 x: Math.floor((BOARD_WIDTH - currentPiece.shape[0].length) / 2),
-                y: 0 
+                y: 0
             };
-            
+
             if (!isValidMove(currentPosition.x, currentPosition.y, currentPiece.shape)) {
                 gameOver = true;
+                isPaused = false;
                 clearInterval(gameInterval);
-                gameOverElement.style.display = 'block';
+                gameInterval = null;
+                pauseScreen.style.display = 'none';
+                if (window.PlayZShell) {
+                    window.PlayZShell.setPaused(false);
+                }
+                gameOverElement.style.display = 'flex';
                 finalScoreElement.textContent = score;
-                currentPiece = null; // Important: no current piece if game over on new piece
-                return false; // Indicate game over
+                finalLevelElement.textContent = level;
+                currentPiece = null;
+                return false;
             }
-            
+
             updateNextPieceDisplay();
-            return true; // Indicate success
+            return true;
         }
-        
+
         function updateNextPieceDisplay() {
-            const cells = nextPieceElement.querySelectorAll('.cell');
-            cells.forEach(cell => cell.className = 'cell'); 
-            
+            for (let i = 0; i < nextCells.length; i++) {
+                nextCells[i].className = 'cell';
+            }
             const shape = nextPiece.shape;
             const offsetX = Math.floor((4 - shape[0].length) / 2);
             const offsetY = Math.floor((4 - shape.length) / 2);
@@ -444,58 +672,51 @@
                     if (shape[y][x]) {
                         const previewX = x + offsetX;
                         const previewY = y + offsetY;
-                        if(previewX >=0 && previewX < 4 && previewY >=0 && previewY < 4){
-                           const index = previewY * 4 + previewX;
-                           if (cells[index]) { 
-                                cells[index].classList.add(nextPiece.class);
-                           }
-                        }
-                    }
-                }
-            }
-        }
-        
-        function draw() {
-            // Clear the board display
-            const cells = boardElement.querySelectorAll('.cell');
-            cells.forEach(cell => {
-                cell.className = 'cell'; 
-            });
-            
-            // Draw the settled pieces
-            for (let y = 0; y < BOARD_HEIGHT; y++) {
-                for (let x = 0; x < BOARD_WIDTH; x++) {
-                    if (board[y][x]) {
-                        const index = y * BOARD_WIDTH + x;
-                         if (cells[index]) cells[index].classList.add(board[y][x]);
-                    }
-                }
-            }
-            
-            // Draw the current piece
-            if (currentPiece) { // Only draw if there's a current piece
-                for (let y = 0; y < currentPiece.shape.length; y++) {
-                    for (let x = 0; x < currentPiece.shape[y].length; x++) {
-                        if (currentPiece.shape[y][x]) {
-                            const boardX = currentPosition.x + x;
-                            const boardY = currentPosition.y + y;
-                            if (boardY >= 0 && boardX >=0 && boardX < BOARD_WIDTH && boardY < BOARD_HEIGHT) { 
-                                const index = boardY * BOARD_WIDTH + boardX;
-                                if (cells[index]) cells[index].classList.add(currentPiece.class);
+                        if (previewX >= 0 && previewX < 4 && previewY >= 0 && previewY < 4) {
+                            const index = previewY * 4 + previewX;
+                            if (nextCells[index]) {
+                                nextCells[index].classList.add(nextPiece.class);
                             }
                         }
                     }
                 }
             }
         }
-        
+
+        function draw() {
+            for (let i = 0; i < boardCells.length; i++) {
+                boardCells[i].className = 'cell';
+            }
+
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    if (board[y][x]) {
+                        boardCells[y * BOARD_WIDTH + x].classList.add(board[y][x]);
+                    }
+                }
+            }
+
+            if (currentPiece) {
+                for (let y = 0; y < currentPiece.shape.length; y++) {
+                    for (let x = 0; x < currentPiece.shape[y].length; x++) {
+                        if (currentPiece.shape[y][x]) {
+                            const boardX = currentPosition.x + x;
+                            const boardY = currentPosition.y + y;
+                            if (boardY >= 0 && boardX >= 0 && boardX < BOARD_WIDTH && boardY < BOARD_HEIGHT) {
+                                boardCells[boardY * BOARD_WIDTH + boardX].classList.add(currentPiece.class);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         function isValidMove(x, y, shape) {
             for (let row = 0; row < shape.length; row++) {
                 for (let col = 0; col < shape[row].length; col++) {
                     if (shape[row][col]) {
                         const boardX = x + col;
                         const boardY = y + row;
-                        
                         if (boardX < 0 || boardX >= BOARD_WIDTH || boardY >= BOARD_HEIGHT) {
                             return false;
                         }
@@ -507,10 +728,9 @@
             }
             return true;
         }
-        
+
         function rotate() {
-            if (!currentPiece || gameOver) return;
-            
+            if (!currentPiece || gameOver || isPaused) return;
             const n = currentPiece.shape.length;
             const rotatedShape = [];
             for (let i = 0; i < n; i++) {
@@ -519,186 +739,195 @@
                     rotatedShape[i][j] = currentPiece.shape[n - 1 - j][i];
                 }
             }
-            
-            // Wall kick logic
-            const kicks = [0, 1, -1, 2, -2]; 
-            let kickSuccessful = false;
+            const kicks = [0, 1, -1, 2, -2];
             for (const kick of kicks) {
                 if (isValidMove(currentPosition.x + kick, currentPosition.y, rotatedShape)) {
                     currentPosition.x += kick;
                     currentPiece.shape = rotatedShape;
-                    kickSuccessful = true;
-                    break; 
+                    break;
                 }
             }
-            // If I-piece (usually 4x4), it might need different kicks for edge cases,
-            // but this simple kick works for most standard Tetris shapes.
             draw();
         }
-        
+
         function moveLeft() {
-            if (!currentPiece || gameOver) return;
+            if (!currentPiece || gameOver || isPaused) return;
             if (isValidMove(currentPosition.x - 1, currentPosition.y, currentPiece.shape)) {
                 currentPosition.x--;
                 draw();
             }
         }
-        
+
         function moveRight() {
-            if (!currentPiece || gameOver) return;
+            if (!currentPiece || gameOver || isPaused) return;
             if (isValidMove(currentPosition.x + 1, currentPosition.y, currentPiece.shape)) {
                 currentPosition.x++;
                 draw();
             }
         }
-        
+
         function moveDown() {
-            if (!currentPiece || gameOver) return true; 
-            
+            if (!currentPiece || gameOver || isPaused) return true;
             if (isValidMove(currentPosition.x, currentPosition.y + 1, currentPiece.shape)) {
                 currentPosition.y++;
                 draw();
-                return true; 
-            } else {
-                lockPiece(); 
-                return false; 
+                return true;
             }
+            lockPiece();
+            return false;
         }
-        
+
         function hardDrop() {
-            if (!currentPiece || gameOver) return;
+            if (!currentPiece || gameOver || isPaused) return;
             while (isValidMove(currentPosition.x, currentPosition.y + 1, currentPiece.shape)) {
-                 currentPosition.y++;
+                currentPosition.y++;
             }
-            lockPiece(); 
+            lockPiece();
         }
-        
+
         function lockPiece() {
             if (!currentPiece) return;
-
             for (let y = 0; y < currentPiece.shape.length; y++) {
                 for (let x = 0; x < currentPiece.shape[y].length; x++) {
                     if (currentPiece.shape[y][x]) {
                         const boardX = currentPosition.x + x;
                         const boardY = currentPosition.y + y;
-                        
-                        if (boardY < 0) { // Piece locked entirely or partially above the screen
+                        if (boardY < 0) {
                             gameOver = true;
-                            break; 
+                            break;
                         }
-                        if (boardY < BOARD_HEIGHT && boardX < BOARD_WIDTH && boardX >=0) {
-                           board[boardY][boardX] = currentPiece.class;
+                        if (boardY < BOARD_HEIGHT && boardX < BOARD_WIDTH && boardX >= 0) {
+                            board[boardY][boardX] = currentPiece.class;
                         }
                     }
                 }
-                 if (gameOver) break;
+                if (gameOver) break;
             }
 
             if (gameOver) {
+                isPaused = false;
                 clearInterval(gameInterval);
-                gameOverElement.style.display = 'block';
+                gameInterval = null;
+                pauseScreen.style.display = 'none';
+                if (window.PlayZShell) {
+                    window.PlayZShell.setPaused(false);
+                }
+                gameOverElement.style.display = 'flex';
                 finalScoreElement.textContent = score;
-                currentPiece = null; 
-                draw(); 
+                finalLevelElement.textContent = level;
+                currentPiece = null;
+                draw();
                 return;
             }
-            
-            checkLines(); 
-            
-            if (!getNewPiece()) { // If getNewPiece itself causes game over
-                // Game over is handled within getNewPiece
-                currentPiece = null; 
+
+            checkLines();
+            if (!getNewPiece()) {
+                currentPiece = null;
             }
-            draw(); 
+            draw();
         }
-        
+
         function checkLines() {
             let linesClearedThisTurn = 0;
             for (let y = BOARD_HEIGHT - 1; y >= 0; y--) {
-                if (board[y].every(cell => cell !== 0)) {
-                    board.splice(y, 1); 
-                    board.unshift(Array(BOARD_WIDTH).fill(0)); 
+                if (board[y].every((cell) => cell !== 0)) {
+                    board.splice(y, 1);
+                    board.unshift(Array(BOARD_WIDTH).fill(0));
                     linesClearedThisTurn++;
-                    y++; 
+                    y++;
                 }
             }
-            
+
             if (linesClearedThisTurn > 0) {
                 lines += linesClearedThisTurn;
-                const linePoints = [0, 40, 100, 300, 1200]; 
-                score += (linePoints[linesClearedThisTurn] || linePoints[4]) * level; 
-                
+                const linePoints = [0, 40, 100, 300, 1200];
+                score += (linePoints[linesClearedThisTurn] || linePoints[4]) * level;
+
                 const newLevel = Math.floor(lines / 10) + 1;
                 if (newLevel > level) {
                     level = newLevel;
-                    gameSpeed = Math.max(100, 1000 - (level - 1) * 50); 
-                    clearInterval(gameInterval);
-                    gameInterval = setInterval(gameLoop, gameSpeed);
+                    gameSpeed = Math.max(120, 850 - (level - 1) * 55);
+                    if (!isPaused) {
+                        clearInterval(gameInterval);
+                        gameInterval = setInterval(gameLoop, gameSpeed);
+                    }
                 }
-                
+
                 scoreElement.textContent = score;
                 levelElement.textContent = level;
                 linesElement.textContent = lines;
             }
         }
-        
-        // Keyboard controls
-        document.addEventListener('keydown', (e) => {
-            if (gameOverElement.style.display === 'block') { // Game over screen is showing
-                 if (e.key === 'Enter' || e.key === ' ') { // Allow restart
-                    runFullGameCycle(); 
-                 }
-                 return; // Block other game controls if game over
-            }
-            if (gameOver || !currentPiece) return; // Block if game logic says game over or no piece
 
-            switch (e.key) {
-                case 'ArrowLeft': case 'a': moveLeft(); break;
-                case 'ArrowRight': case 'd': moveRight(); break;
-                case 'ArrowDown': case 's': moveDown(); break;
-                case 'ArrowUp': case 'w': rotate(); break;
-                case ' ': hardDrop(); break;
-            }
-        });
-        
-        // Function to add touch event listeners
-        function addTouchControls() {
-            // Ensure buttons are available
-            if (!leftButton || !rightButton || !downButton || !rotateButton || !dropButton) {
-                console.error("Touch control buttons not found for adding listeners.");
-                return;
-            }
+        document.addEventListener('DOMContentLoaded', () => {
+            createBoardDOM();
 
-            // Clear existing listeners before adding new ones (important for restart)
-            const buttons = [leftButton, rightButton, downButton, rotateButton, dropButton];
-            buttons.forEach(btn => {
-                const newBtn = btn.cloneNode(true);
-                btn.parentNode.replaceChild(newBtn, btn);
+            if (window.PlayZShell) {
+                window.PlayZShell.setPauseHandler(togglePause);
+            }
+            document.addEventListener('playz:pause-toggle', togglePause);
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && isStarted && !gameOver && !isPaused) {
+                    setPausedState(true);
+                }
             });
 
-            // Re-assign button variables to the new cloned elements
-            leftButton = document.getElementById('left-btn');
-            rightButton = document.getElementById('right-btn');
-            downButton = document.getElementById('down-btn');
-            rotateButton = document.getElementById('rotate-btn');
-            dropButton = document.getElementById('drop-btn');
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+                    if (isStarted && !gameOver) {
+                        e.preventDefault();
+                        togglePause();
+                    }
+                    return;
+                }
 
-            // Add new event listeners
-            leftButton.addEventListener('touchstart', (e) => { e.preventDefault(); if (!gameOver && currentPiece) moveLeft(); });
-            rightButton.addEventListener('touchstart', (e) => { e.preventDefault(); if (!gameOver && currentPiece) moveRight(); });
-            downButton.addEventListener('touchstart', (e) => { e.preventDefault(); if (!gameOver && currentPiece) moveDown(); });
-            rotateButton.addEventListener('touchstart', (e) => { e.preventDefault(); if (!gameOver && currentPiece) rotate(); });
-            dropButton.addEventListener('touchstart', (e) => { e.preventDefault(); if (!gameOver && currentPiece) hardDrop(); });
-        }
-        
-        // Restart button on Game Over screen
-        restartButton.addEventListener('click', () => {
-            runFullGameCycle(); // This will re-initialize and start the game
-        });
-        
-        // Initialize the setup for the start screen when the page loads
-        window.addEventListener('load', () => {
-            setupInitialScreen();
+                if (gameOverElement.style.display === 'flex') {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        runFullGameCycle();
+                    }
+                    return;
+                }
+
+                if (startGameScreen.style.display !== 'none' && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    startTetris();
+                    return;
+                }
+
+                if (gameOver || isPaused || !currentPiece) return;
+
+                if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
+                switch (e.key) {
+                    case 'ArrowLeft':
+                        moveLeft();
+                        break;
+                    case 'ArrowRight':
+                        moveRight();
+                        break;
+                    case 'ArrowDown':
+                        moveDown();
+                        break;
+                    case 'ArrowUp':
+                        rotate();
+                        break;
+                    case ' ':
+                        hardDrop();
+                        break;
+                }
+            });
+
+            document.getElementById('left-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); moveLeft(); });
+            document.getElementById('right-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); moveRight(); });
+            document.getElementById('down-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); moveDown(); });
+            document.getElementById('rotate-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); rotate(); });
+            document.getElementById('drop-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); hardDrop(); });
+
+            startGameButton.addEventListener('click', startTetris);
+            restartButton.addEventListener('click', runFullGameCycle);
+            resumeButton.addEventListener('click', () => setPausedState(false));
+            pauseRestartButton.addEventListener('click', runFullGameCycle);
         });
     </script>
 </body>

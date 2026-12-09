@@ -2,24 +2,52 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#181a20">
   <title>Tic-Tac-Toe</title>
   <link rel="stylesheet" href="../common/game-shell.css">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body data-game-title="Tic-Tac-Toe">
-  <div class="container playz-game-box">
-    <h1>Tic-Tac-Toe</h1>
-    
-    <div class="menu-screen">
-      <button class="btn" id="single-player">vs Computer</button>
-      <button class="btn" id="two-player">2 Players</button>
+<body data-game-title="Tic-Tac-Toe" data-shell="fullscreen">
+  <div class="container playz-game-box playz-edge-to-edge" id="ttt-container">
+    <div class="hud-bar hidden" id="hud-bar">
+      <div class="hud-pill pill-x">X <span id="score-x">0</span></div>
+      <div class="hud-pill">TIES <span id="score-tie">0</span></div>
+      <div class="hud-pill pill-o"><span id="label-o">O</span> <span id="score-o">0</span></div>
+      <div class="hud-pill" id="status">X's Turn</div>
     </div>
-    
-    <div class="game-screen">
-      <div class="status" id="status">X's turn</div>
+
+    <div class="game-screen" id="game-screen">
       <div class="board" id="board"></div>
-      <button class="btn back-btn" id="back-btn">Main Menu</button>
+      <div class="game-actions">
+        <button class="action-btn" id="new-round-btn" type="button">New Round</button>
+        <button class="action-btn secondary" id="back-btn" type="button">Mode</button>
+      </div>
+    </div>
+
+    <div class="overlay-screen" id="menu-screen">
+      <p class="menu-subtitle">Choose a mode to start</p>
+      <div class="controls-guide guide-desktop">
+        <span class="guide-item"><span class="guide-key">⌖</span> Click Cell</span>
+        <span class="guide-item"><span class="guide-key">P</span> Pause</span>
+      </div>
+      <div class="controls-guide guide-mobile">
+        <span class="guide-item"><span class="guide-key">◎</span> Tap Cell</span>
+      </div>
+      <div class="overlay-actions">
+        <button class="overlay-btn" id="single-player" type="button">vs Computer</button>
+        <button class="overlay-btn secondary" id="two-player" type="button">2 Players</button>
+      </div>
+    </div>
+
+    <div class="overlay-screen hidden" id="pause-screen">
+      <h2>PAUSED</h2>
+      <p>Ready when you are.</p>
+      <div class="overlay-actions">
+        <button class="overlay-btn" id="resume-btn" type="button">Resume</button>
+        <button class="overlay-btn secondary" id="pause-restart-btn" type="button">Restart</button>
+        <button class="overlay-btn secondary" id="pause-mode-btn" type="button">Mode</button>
+      </div>
     </div>
   </div>
 

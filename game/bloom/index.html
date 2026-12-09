@@ -2,32 +2,53 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pixel Bloom</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#181a20">
+    <title>Bloom</title>
     <link rel="stylesheet" href="../common/game-shell.css">
     <link rel="stylesheet" href="styles.css">
 </head>
-<body data-game-title="Bloom">
-    <div class="game-container playz-game-box">
-        <div class="ui-panel">
-            <div class="level">Level: <span id="level-value">1</span></div>
-            <div class="score">Score: <span id="score-value">0</span></div>
-            <div class="clicks">Clicks: <span id="clicks-value">0</span></div>
+<body data-game-title="Bloom" data-shell="fullscreen">
+    <div class="game-container playz-game-box playz-edge-to-edge" id="bloom-container">
+        <div class="hud-bar">
+            <div class="hud-pill">LVL <span id="level-value">1</span></div>
+            <div class="hud-pill">SCORE <span id="score-value">0</span></div>
+            <div class="hud-pill">CLICKS <span id="clicks-value">0</span></div>
+            <div class="hud-pill">BEST <span id="best-value">0</span></div>
         </div>
-        <div id="game-grid" class="game-grid">
+
+        <div id="game-grid" class="game-grid"></div>
+
+        <div id="start-screen" class="overlay-screen">
+            <p class="screen-hint">Clear every tile with chain reactions.</p>
+            <div class="controls-guide guide-desktop">
+                <span class="guide-item"><span class="guide-key">⌖</span> Click Tile</span>
+                <span class="guide-item"><span class="guide-key">P</span> Pause</span>
             </div>
-
-        <div id="start-screen" class="game-screen">
-            <h1>Pixel Bloom</h1>
-            <button id="start-button">Start Game</button>
+            <div class="controls-guide guide-mobile">
+                <span class="guide-item"><span class="guide-key">◎</span> Tap Tile</span>
+            </div>
+            <div class="overlay-actions">
+                <button id="start-button" class="overlay-btn" type="button">Start Game</button>
+            </div>
         </div>
 
-        <div id="game-over-screen" class="game-screen hidden">
-            <h1 id="game-over-title">Level Complete!</h1>
-            <p>Score: <span id="final-score-value">0</span></p>
-            <button id="next-level-button">Next Level</button>
-            <button id="restart-button" class="hidden">Play Again</button>
+        <div id="pause-screen" class="overlay-screen hidden">
+            <h2>PAUSED</h2>
+            <p>Ready when you are.</p>
+            <div class="overlay-actions">
+                <button id="resume-button" class="overlay-btn" type="button">Resume</button>
+                <button id="pause-restart-button" class="overlay-btn secondary" type="button">Restart</button>
+            </div>
+        </div>
+
+        <div id="game-over-screen" class="overlay-screen hidden">
+            <h2 id="game-over-title">LEVEL COMPLETE!</h2>
+            <p>Score: <span id="final-score-value">0</span> · Best: <span id="final-best-value">0</span></p>
+            <div class="overlay-actions">
+                <button id="next-level-button" class="overlay-btn" type="button">Next Level</button>
+                <button id="restart-button" class="overlay-btn secondary hidden" type="button">Play Again</button>
+            </div>
         </div>
     </div>
 

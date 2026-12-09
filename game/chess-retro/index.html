@@ -1,42 +1,98 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8"> 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pixel Chess</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#181a20">
+    <title>Chess</title>
     <link rel="stylesheet" href="../common/game-shell.css">
     <link rel="stylesheet" href="styles.css">
 </head>
-<body data-game-title="Retro Chess">
-    <div class="game-container playz-game-box">
-        <h1>Pixel Chess</h1>
+<body data-game-title="Chess" data-shell="fullscreen">
+    <div class="game-container playz-game-box playz-edge-to-edge" id="chess-container">
+        <div class="game-screen hidden" id="game-screen">
+            <div class="board-stage">
+                <div class="chessboard" id="chessboard"></div>
+            </div>
 
-        <div class="start-screen">
-            <button id="vs-player-btn">Player vs Player</button>
-            <button id="vs-computer-btn">Player vs Computer</button>
-        </div>
-
-        <div class="game-screen">
-            <div class="status-bar" id="status-bar">White's Turn</div>
-            <div class="chessboard" id="chessboard">
+            <aside class="chess-panel">
+                <div class="panel-card status-card">
+                    <span class="card-label">STATUS</span>
+                    <div class="status-bar" id="status-bar">White's Turn</div>
                 </div>
-            <div class="game-controls">
-                <button id="reset-game-btn">Reset Game</button>
-                <button id="main-menu-btn">Main Menu</button>
+
+                <div class="stats-row">
+                    <div class="panel-card">
+                        <span class="card-label">MODE</span>
+                        <span class="card-val" id="mode-val">2P</span>
+                    </div>
+                    <div class="panel-card">
+                        <span class="card-label">MOVES</span>
+                        <span class="card-val" id="moves-val">0</span>
+                    </div>
+                </div>
+
+                <div class="panel-card captured-card">
+                    <div class="captured-row">
+                        <span class="card-label">WHITE</span>
+                        <div class="captured-list" id="captured-by-white"></div>
+                    </div>
+                    <div class="captured-row">
+                        <span class="card-label">BLACK</span>
+                        <div class="captured-list" id="captured-by-black"></div>
+                    </div>
+                </div>
+
+                <div class="game-controls">
+                    <button id="reset-game-btn" class="panel-btn" type="button">New Game</button>
+                    <button id="main-menu-btn" class="panel-btn secondary" type="button">Mode</button>
+                </div>
+
+                <div class="controls-guide guide-desktop panel-legend">
+                    <span class="guide-item"><span class="guide-key">⌖</span> Move</span>
+                    <span class="guide-item"><span class="guide-key">P</span> Pause</span>
+                </div>
+            </aside>
+        </div>
+
+        <div class="overlay-screen" id="start-screen">
+            <p class="menu-subtitle">Classic 8×8 strategy</p>
+            <div class="controls-guide guide-desktop">
+                <span class="guide-item"><span class="guide-key">⌖</span> Select &amp; Move</span>
+                <span class="guide-item"><span class="guide-key">P</span> Pause</span>
+            </div>
+            <div class="controls-guide guide-mobile">
+                <span class="guide-item"><span class="guide-key">◎</span> Tap Piece &amp; Square</span>
+            </div>
+            <div class="overlay-actions">
+                <button id="vs-computer-btn" class="overlay-btn" type="button">vs Computer</button>
+                <button id="vs-player-btn" class="overlay-btn secondary" type="button">2 Players</button>
             </div>
         </div>
-    </div>
 
-    <div id="promotion-modal" class="promotion-modal">
-        <h3>Promote Pawn To:</h3>
-        <div class="promotion-options">
+        <div class="overlay-screen hidden" id="pause-screen">
+            <h2>PAUSED</h2>
+            <p>Ready when you are.</p>
+            <div class="overlay-actions">
+                <button id="resume-btn" class="overlay-btn" type="button">Resume</button>
+                <button id="pause-restart-btn" class="overlay-btn secondary" type="button">New Game</button>
+                <button id="pause-mode-btn" class="overlay-btn secondary" type="button">Mode</button>
             </div>
-    </div>
+        </div>
 
-    <div id="message-box" class="message-box">
-        <p id="message-text"></p>
-        <button id="message-ok-btn">OK</button>
+        <div id="promotion-modal" class="overlay-screen hidden">
+            <h2>PROMOTE PAWN</h2>
+            <div class="promotion-options"></div>
+        </div>
+
+        <div id="message-box" class="overlay-screen hidden">
+            <h2 id="message-title">GAME OVER</h2>
+            <p id="message-text"></p>
+            <div class="overlay-actions">
+                <button id="message-play-again-btn" class="overlay-btn" type="button">Play Again</button>
+                <button id="message-ok-btn" class="overlay-btn secondary" type="button">View Board</button>
+            </div>
+        </div>
     </div>
 
     <script src="../common/game-shell.js" defer></script>
