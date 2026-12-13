@@ -6,6 +6,14 @@ An open-source browser gaming hub featuring quick, fun web games crafted with mo
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/d1d305db-e5ad-4f33-977d-9f8c1e419831" width="840" />
+</p>
+
+----
+
 ## ⚡ Tech Stack
 
 - **Framework:** Vanilla HTML, CSS, and JavaScript
