@@ -68,5 +68,11 @@ export const games = [
     title: 'Retro Chess',
     thumbnail: './images/chess.webp',
     route: './game/chess-retro/index.html'
+  },
+  {
+    id: 'sundial-strait',
+    title: 'Sundial Strait',
+    thumbnail: 'https://lz020316.github.io/sundial-strait/icon.png',
+    route: 'https://lz020316.github.io/sundial-strait/#daily'
   }
 ];
